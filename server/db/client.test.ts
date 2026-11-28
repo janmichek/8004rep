@@ -95,7 +95,7 @@ describe('createSql', () => {
   });
 
   it('exposes the pool sizes', () => {
-    expect(SERVERLESS_POOL).toBe(1);
+    expect(SERVERLESS_POOL).toBe(3);
     expect(WORKER_POOL).toBe(5);
   });
 

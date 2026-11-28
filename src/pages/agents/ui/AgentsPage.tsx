@@ -7,6 +7,8 @@ import { useAgentsView } from './useAgentsView';
 export function AgentsPage() {
   const view = useAgentsView();
   const { feed, state, pinned } = view;
+  // A chain with no cursor has never been backfilled; an empty page is not a zero count.
+  const unindexed = feed.selectedChain?.lastIndexedBlock === null;
 
   return (
     <>
@@ -25,12 +27,15 @@ export function AgentsPage() {
         }
         loading={feed.agentsQuery.isLoading}
         rated={state.rated}
+        unindexed={unindexed}
         networkValue={view.networkValue}
         networks={feed.envChains.map((chain) => ({
           id: chain.chainId,
           name: chain.name,
           slug: chain.slug,
         }))}
+        indexedCount={feed.indexedCount}
+        readingLive={feed.readingLive}
         onToggleRated={() => state.pushQuery({ rated: !state.rated, page: 0 })}
         onNetworkChange={view.switchNetwork}
         total={feed.agentsQuery.data?.total}
@@ -41,6 +46,8 @@ export function AgentsPage() {
         pinned={pinned.pinned}
         feed={pinned.feed}
         hasRows={pinned.hasRows}
+        unindexed={unindexed}
+        networkName={feed.selectedChain?.name}
         q={state.q}
         rated={state.rated}
         page={state.page}

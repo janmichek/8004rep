@@ -1439,6 +1439,36 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "headBlock": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lagBlocks": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "indexed": {
+                        "default": false,
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -1452,7 +1482,10 @@
                       "testnet",
                       "lastIndexedBlock",
                       "syncStatus",
-                      "syncedAt"
+                      "syncedAt",
+                      "headBlock",
+                      "lagBlocks",
+                      "indexed"
                     ],
                     "additionalProperties": false
                   }

@@ -21,17 +21,21 @@ type Props = {
   loading: boolean;
   load: (extend?: boolean) => Promise<void>;
   network: NetworkData;
+  source: 'pending' | 'indexed' | 'live';
 };
 
-export function NetworkBody({ chain, error, stats, feed, loading, load, network }: Props) {
+export function NetworkBody({ chain, error, stats, feed, loading, load, network, source }: Props) {
+  const live = source === 'live';
+
   return (
     <>
       <p className="lede">
-        Network totals are indexed on-chain by 8004rep. The window metrics are computed from the
-        feedback rows loaded here — load older rows to widen the window.
+        {live
+          ? 'This network is still catching up. Indexed totals can lag; the window below is a live read.'
+          : 'Network totals are indexed on-chain by 8004rep. The window metrics are computed from the feedback rows loaded here — load older rows to widen the window.'}
       </p>
       <h2 className="stat-heading">
-        Network totals <small>indexed on-chain</small>
+        Network totals <small>{live ? 'index catching up' : 'indexed on-chain'}</small>
       </h2>
       <NetworkTotals
         feedback30d={network.feedback30d}

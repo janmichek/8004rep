@@ -219,7 +219,19 @@ describe('networkStore', () => {
     expect(base?.lastIndexedBlock).toBe(10_000);
     expect(base?.syncStatus).toBe('ok');
     expect(base?.syncedAt).toBe(1_764_000_000);
+    expect(base?.indexed).toBe(true);
+    expect(base?.headBlock).toBeNull();
+    expect(base?.lagBlocks).toBeNull();
     expect(networks.find((network) => network.chainId === 1)?.syncStatus).toBe('idle');
+  });
+
+  it('reports lag when the head and the cursor are both known', async () => {
+    const db = fakeSql(() => [{ ...CURSOR, head_block: '10500' }]);
+    const networks = await createNetworkStore(db).listNetworks();
+    const base = networks.find((network) => network.chainId === 8453);
+
+    expect(base?.headBlock).toBe(10_500);
+    expect(base?.lagBlocks).toBe(500);
   });
 
   it('returns nulls for a chain without a cursor', async () => {

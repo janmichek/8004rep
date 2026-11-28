@@ -59,10 +59,11 @@ describe('ownerStore', () => {
       scanned: 3,
       hasMore: false,
     });
-    expect(calls[0]?.query).toContain('chain_id = $1');
-    expect(calls[0]?.query).toContain('recency <= $2');
+    expect(calls[0]?.query).toContain('unnest($1::int[])');
+    expect(calls[0]?.query).toContain('CROSS JOIN LATERAL');
+    expect(calls[0]?.query).toContain('LIMIT $2');
     expect(calls[0]?.query).toContain('LIMIT $3');
-    expect(calls[0]?.params).toEqual([8453, 300, 10_000]);
+    expect(calls[0]?.params).toEqual([[8453], 300, 10_000]);
   });
 
   it('filters an environment and honors an explicit window', async () => {
@@ -70,9 +71,19 @@ describe('ownerStore', () => {
     const directory = await createOwnerStore(db).listOwners({ env: 'mainnet', window: 500 });
 
     expect(directory.items).toEqual([]);
-    expect(calls[0]?.query).toContain('chain_id = ANY($1)');
-    expect(calls[0]?.query).toContain('recency <= $2');
-    expect(calls[0]?.params).toEqual([expect.any(Array), 500, 10_000]);
+    expect(calls[0]?.query).toContain('unnest($1::int[])');
+    expect(calls[0]?.query).toContain('LIMIT $2');
+    expect(calls[0]?.params[1]).toBe(500);
+    expect(calls[0]?.params[2]).toBe(10_000);
+    expect(calls[0]?.params[0]).toEqual(expect.any(Array));
+  });
+
+  it('returns an empty directory when the chain is outside the environment', async () => {
+    const { db, calls } = fakeSql([]);
+    const directory = await createOwnerStore(db).listOwners({ env: 'mainnet', chain: 84_532 });
+
+    expect(directory).toEqual({ items: [], total: 0, scanned: 0, hasMore: false });
+    expect(calls).toHaveLength(0);
   });
 
   it('flags a capped directory and tolerates an empty result set', async () => {

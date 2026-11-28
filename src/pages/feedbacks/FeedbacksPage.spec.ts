@@ -1,5 +1,24 @@
 import { expect, test } from '@playwright/test';
 
+const networks = [
+  {
+    code: 'BASE',
+    name: 'Base',
+    shortName: 'Base',
+    slug: 'base',
+    symbol: 'B',
+    color: 'blue',
+    chainId: 8453,
+    testnet: false,
+    lastIndexedBlock: 10_000,
+    syncStatus: 'ok',
+    syncedAt: 2_000_000_000,
+    headBlock: 10_100,
+    lagBlocks: 100,
+    indexed: true,
+  },
+];
+
 const feed = {
   items: [
     {
@@ -22,6 +41,7 @@ const feed = {
 test('renders the indexed feedback feed and requests one older page', async ({ page }) => {
   const requested: URL[] = [];
 
+  await page.route(/\/api\/networks$/, (route) => route.fulfill({ json: networks }));
   await page.route(/\/api\/feedbacks(\?|$)/, (route) => {
     requested.push(new URL(route.request().url()));
 

@@ -32,6 +32,7 @@ export type ScorerStore = {
   chainFeedback(chainId: number): Promise<(ScoreFeedbackRow & SelfAddresses)[]>;
   dirtyAgents(chainId: number, limit: number): Promise<ScorableAgent[]>;
   feedbackForAgent(chainId: number, tokenId: string): Promise<ScoreFeedbackRow[]>;
+  feedbackForAgents(chainId: number, tokenIds: readonly string[]): Promise<ScoreFeedbackRow[]>;
   saveTagScales(chainId: number, scales: ReadonlyMap<string, TagScale>): Promise<void>;
   saveScore(
     chainId: number,

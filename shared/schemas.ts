@@ -142,6 +142,12 @@ export const networkSchema = z.object({
   lastIndexedBlock: z.number().int().nullable(),
   syncStatus: z.enum(['idle', 'syncing', 'ok', 'error']),
   syncedAt: z.number().int().nullable(),
+  /** Chain head observed on the last successful indexer pass. */
+  headBlock: z.number().int().nullable().default(null),
+  /** headBlock − lastIndexedBlock, when both are known. */
+  lagBlocks: z.number().int().nullable().default(null),
+  /** True once a chain has completed at least one successful sync. */
+  indexed: z.boolean().default(false),
 });
 
 export const networkStatsSchema = z.object({

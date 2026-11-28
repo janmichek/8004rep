@@ -1,0 +1,2 @@
+# Vercel API tests are not functions; they run in Vitest only.
+api/**/*.test.ts

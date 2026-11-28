@@ -40,8 +40,11 @@ still starts: primary routes answer 503 instead of proxying 8004scan.
 | Docs    | `/docs`             | Formula, API, calibration, limits and glossary                      |
 
 The header also carries the chain scope, mainnet/testnet switch, wallet connection and the starred
-list. Connecting a wallet only unlocks stars and links to the address-readable owner/reviewer pages;
-it never signs a transaction.
+list. Wallet login runs through [Privy](https://privy.io) when `VITE_PRIVY_APP_ID` is set; signing
+in by email provisions an embedded wallet. Without an app id the header falls back to an injected
+EIP-1193 browser wallet. The Privy app secret is server-only and must never use a `VITE_` prefix.
+Connecting a wallet only unlocks stars and links to the address-readable owner/reviewer pages; it
+never signs a transaction.
 
 ## Networks
 

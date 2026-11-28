@@ -9,6 +9,7 @@ import {
 } from 'viem';
 import { catalogChain, type ChainRecord } from '../../shared/chains';
 import { identityEventByName, reputationEventByName } from '../../shared/erc8004Abi';
+import { decodeLogs } from './decodeLogs';
 import { decodeErc8004Log, decodeWalletMetadata } from './eventDecoder';
 import {
   backoffMs,
@@ -238,7 +239,10 @@ describe('chunker', () => {
     expect(rpcFailure({ status: 413, message: 'too large' }).kind).toBe('range');
     expect(rpcFailure({ status: 429, message: 'slow down' }).kind).toBe('transient');
     expect(rpcFailure('query returned more than 10000 results').kind).toBe('range');
+    expect(rpcFailure('HTTP response body exceeded the size limit.').kind).toBe('range');
     expect(rpcFailure('rate limit exceeded').kind).toBe('transient');
+    expect(rpcFailure('Request exceeds defined limit.').kind).toBe('transient');
+    expect(rpcFailure('bad gateway').kind).toBe('transient');
     expect(rpcFailure(new Error('boom'))).toMatchObject({ kind: 'fatal', message: 'boom' });
     expect(rpcFailure(42).kind).toBe('fatal');
   });
@@ -425,6 +429,59 @@ describe('reorg', () => {
   });
 });
 
+describe('decodeLogs', () => {
+  it('fetches timestamps in parallel and keeps the log order', async () => {
+    const logs = Array.from({ length: 40 }, (_, index) => ({
+      ...transferLog(),
+      blockNumber: BigInt(100 + index),
+      logIndex: index,
+    }));
+
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    const rpc = fakeRpc({
+      async getBlock(blockNumber) {
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        inFlight--;
+
+        return { number: blockNumber, hash: `0x${'00'.repeat(32)}`, timestamp: blockNumber };
+      },
+    });
+
+    const mutations = await decodeLogs(logs, rpc, new Map());
+
+    expect(mutations.map((mutation) => mutation.blockNumber)).toEqual(
+      logs.map((log) => log.blockNumber)
+    );
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(8);
+  });
+
+  it('uses a timestamp carried on the log and skips that block fetch', async () => {
+    let fetches = 0;
+
+    const rpc = fakeRpc({
+      async getBlock(blockNumber) {
+        fetches++;
+
+        return { number: blockNumber, hash: `0x${'00'.repeat(32)}`, timestamp: 5n };
+      },
+    });
+
+    const mutations = await decodeLogs(
+      [{ ...transferLog(), blockNumber: 4n, blockTimestamp: 9n }],
+      rpc,
+      new Map()
+    );
+
+    expect(fetches).toBe(0);
+    expect(mutations[0]?.blockTimestamp).toBe(9n);
+  });
+});
+
 describe('syncChain', () => {
   it('applies chunks and writes a final cursor', async () => {
     const chain = chainOf(421614);
@@ -441,6 +498,26 @@ describe('syncChain', () => {
     expect(result.chunks).toBeGreaterThan(0);
     expect(store.chunks.length).toBeGreaterThan(0);
     expect(store.cursor?.status).toBe('ok');
+  });
+
+  it('stops after the chunk budget and leaves the cursor resumable', async () => {
+    const chain = chainOf(143);
+    const store = fakeStore();
+
+    const result = await syncChain({
+      chain,
+      rpc: fakeRpc({
+        async getBlockNumber() {
+          return chain.startBlock + 5_000n;
+        },
+      }),
+      store,
+      maxChunks: 1,
+      sleep: async () => undefined,
+    });
+
+    expect(result.chunks).toBe(1);
+    expect(result.indexedTo).toBeLessThan(result.safeHead);
   });
 
   it('halves the window on a range error', async () => {

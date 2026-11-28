@@ -20,6 +20,17 @@ export function feedbackNote(since: number | undefined): string | undefined {
   return since ? `Newest rows since ${formatDate(since)}.` : undefined;
 }
 
+export function feedbackCoverage(
+  note: string | undefined,
+  coverage: { indexed: number; total: number } | undefined
+): string | undefined {
+  if (!coverage || coverage.indexed >= coverage.total) return note;
+
+  const extra = `${coverage.indexed} of ${coverage.total} networks indexed.`;
+
+  return note ? `${note} ${extra}` : extra;
+}
+
 export function feedbackHeaders(all: boolean): string[] {
   return all
     ? ['Network', 'Agent', 'Reviewer', 'Value', 'Tags', 'Text', 'When']

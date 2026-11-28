@@ -9,7 +9,7 @@ const PENDING = `SELECT chain_id, token_id, agent_uri, metadata_attempts
     AND metadata_fetched_at IS NULL
     AND (metadata_retry_after IS NULL OR metadata_retry_after <= NOW())
     AND metadata_attempts < 5
-  ORDER BY metadata_attempts, chain_id, token_id
+  ORDER BY metadata_attempts, (raw_feedback_count > 0) DESC, registered_at DESC NULLS LAST, chain_id, token_id
   LIMIT $1`;
 
 const SAVE_METADATA = `UPDATE agents

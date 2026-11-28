@@ -14,6 +14,7 @@ export type {
   ScorerStore,
 } from './scorerTypes';
 
+import { loadFeedback } from './scorerLoad';
 import type {
   DrainOptions,
   ScorableAgent,
@@ -100,22 +101,23 @@ async function rebuildScales(
   return scales;
 }
 
-async function scoreAgent(
-  store: ScorerStore,
-  agent: ScorableAgent,
-  scales: ReadonlyMap<string, TagScale>,
-  now: number
-): Promise<void> {
-  const rows = await store.feedbackForAgent(agent.chainId, agent.tokenId);
+type ScoreJob = {
+  store: ScorerStore;
+  agent: ScorableAgent;
+  rows: readonly ScoreFeedbackRow[];
+  scales: ReadonlyMap<string, TagScale>;
+  now: number;
+};
 
-  const report = buildReputationReport(rows.map(toInput), {
-    self: selfList(agent),
-    scales,
-    now,
+async function scoreAgent(job: ScoreJob): Promise<void> {
+  const report = buildReputationReport(job.rows.map(toInput), {
+    self: selfList(job.agent),
+    scales: job.scales,
+    now: job.now,
   });
 
-  await store.saveScore(agent.chainId, agent.tokenId, report, now);
-  await store.clearDirty(agent.chainId, agent.tokenId);
+  await job.store.saveScore(job.agent.chainId, job.agent.tokenId, report, job.now);
+  await job.store.clearDirty(job.agent.chainId, job.agent.tokenId);
 }
 
 async function drainDirty(options: DrainOptions): Promise<number> {
@@ -124,10 +126,17 @@ async function drainDirty(options: DrainOptions): Promise<number> {
 
   for (;;) {
     const agents = await store.dirtyAgents(chainId, batchSize);
+    const rows = await loadFeedback(store, agents);
 
     for (const agent of agents) {
       try {
-        await scoreAgent(store, agent, scales, now);
+        await scoreAgent({
+          store,
+          agent,
+          rows: rows.get(`${agent.chainId}:${agent.tokenId}`) ?? [],
+          scales,
+          now,
+        });
         scored++;
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : 'scoring failed';
@@ -153,6 +162,8 @@ async function scoreStaleBatch(
   batch: readonly ScorableAgent[],
   args: StaleDrain
 ): Promise<boolean> {
+  const rows = await loadFeedback(args.store, batch);
+
   for (const agent of batch) {
     let scales = args.scalesByChain.get(agent.chainId);
 
@@ -162,7 +173,14 @@ async function scoreStaleBatch(
     }
 
     try {
-      await scoreAgent(args.store, agent, scales, args.now);
+      const key = `${agent.chainId}:${agent.tokenId}`;
+      await scoreAgent({
+        store: args.store,
+        agent,
+        rows: rows.get(key) ?? [],
+        scales,
+        now: args.now,
+      });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'scoring failed';
       args.log?.(`stale score failed ${agent.chainId}:${agent.tokenId}: ${message}`);

@@ -12,9 +12,26 @@ const networks = [
     testnet: false,
     lastIndexedBlock: 10_000,
     syncStatus: 'ok',
-    syncedAt: 1_764_000_000,
+    syncedAt: 2_000_000_000,
+    headBlock: 10_100,
+    lagBlocks: 100,
+    indexed: true,
   },
 ];
+
+const sepoliaNetwork = {
+  code: 'SEP',
+  name: 'Ethereum Sepolia',
+  shortName: 'Eth Sepolia',
+  slug: 'sepolia',
+  symbol: 'S',
+  color: 'gray',
+  chainId: 11_155_111,
+  testnet: true,
+  lastIndexedBlock: null,
+  syncStatus: 'idle',
+  syncedAt: null,
+};
 
 const listPage = {
   items: [
@@ -123,6 +140,24 @@ test('sorts the table by score and feedback through the URL', async ({ page }) =
       )
     )
     .toBe(true);
+});
+
+test('says a chain is not indexed instead of reporting zero agents', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('8004rep:env', 'testnet'));
+  await page.route(/publicnode\.com|thegraph\.com|tenderly\.co/, (route) => route.abort());
+  await page.route(/\/api\/networks$/, (route) =>
+    route.fulfill({ json: [...networks, sepoliaNetwork] })
+  );
+  await page.route(/\/api\/agents(\?|$)/, (route) =>
+    route.fulfill({ json: { items: [], total: 0, hasMore: false } })
+  );
+
+  await page.goto('/agents/sepolia');
+
+  await expect(page.locator('.agents-meta')).toContainText('Testnet · Ethereum Sepolia');
+  await expect(page.locator('.agents-count')).toHaveText('not indexed yet');
+  await expect(page.locator('.state.muted')).toHaveText('Ethereum Sepolia is not indexed yet.');
+  await expect(page.getByText('0 registered')).toHaveCount(0);
 });
 
 test('opens and closes agent details through the URL', async ({ page }) => {

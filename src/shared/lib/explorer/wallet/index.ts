@@ -76,14 +76,78 @@ function rememberOptOut(value: boolean): void {
   }
 }
 
+/**
+ * A hosted connector (Privy) registered by the app layer. Keeping the store
+ * provider-agnostic means every wallet consumer still reads one state object.
+ */
+export type WalletConnector = {
+  connect: () => void;
+  disconnect: () => Promise<void>;
+};
+
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
 let current: WalletState = DISCONNECTED;
+let connector: WalletConnector | undefined;
 
 function publish(next: WalletState): void {
   current = next;
   listeners.forEach((listener) => listener());
+}
+
+function sameState(left: WalletState, right: WalletState): boolean {
+  return (
+    left.status === right.status &&
+    left.address === right.address &&
+    left.chainId === right.chainId &&
+    left.error === right.error
+  );
+}
+
+/** Register the hosted connector. Returns an unregister for effect cleanup. */
+export function registerWalletConnector(next: WalletConnector): () => void {
+  connector = next;
+
+  return () => {
+    if (connector === next) connector = undefined;
+  };
+}
+
+/** True when either the hosted connector or an injected extension can connect. */
+export function canConnectWallet(): boolean {
+  return connector !== undefined || provider() !== undefined;
+}
+
+/** The hosted connector owns the state while registered; the bridge publishes it. */
+export function publishWalletState(next: WalletState): void {
+  if (!sameState(current, next)) publish(next);
+}
+
+/** Publish a connected wallet from a hosted connector, ignoring malformed addresses. */
+export function publishConnectedWallet(
+  address: string,
+  chainId: string | number | undefined
+): void {
+  if (!isAddress(address, { strict: false })) return;
+
+  publishWalletState({
+    status: 'connected',
+    address,
+    chainId: walletChainId(chainId),
+    error: undefined,
+  });
+}
+
+/** Privy reports CAIP-2 chain references such as `eip155:8453`. */
+export function walletChainId(value: string | number | undefined): number | undefined {
+  if (typeof value === 'number') return Number.isInteger(value) ? value : undefined;
+  if (value === undefined) return undefined;
+
+  const match = /^eip155:(\d+)$/.exec(value);
+  const digits = match?.[1];
+
+  return digits === undefined ? undefined : Number.parseInt(digits, 10);
 }
 
 export function getWallet(): WalletState {
@@ -98,11 +162,14 @@ export function subscribeWallet(listener: Listener): () => void {
   };
 }
 
-export function hasInjectedWallet(): boolean {
-  return provider() !== undefined;
-}
-
 export async function connectWallet(): Promise<void> {
+  if (connector !== undefined) {
+    rememberOptOut(false);
+    connector.connect();
+
+    return;
+  }
+
   const eth = provider();
 
   if (!eth) {
@@ -134,11 +201,17 @@ export async function connectWallet(): Promise<void> {
 export function disconnectWallet(): void {
   rememberOptOut(true);
   publish(DISCONNECTED);
+
+  if (connector !== undefined) {
+    void connector.disconnect().catch(() => {
+      // The local state is already signed out; the next load starts disconnected.
+    });
+  }
 }
 
 /** Silent restore after a reload, unless the user disconnected in this browser. */
 export async function restoreWallet(): Promise<void> {
-  if (current.status !== 'disconnected' || optedOut()) return;
+  if (connector !== undefined || current.status !== 'disconnected' || optedOut()) return;
 
   const eth = provider();
 
@@ -159,7 +232,7 @@ export async function restoreWallet(): Promise<void> {
 
 /** Called on tab focus so a wallet switch in the extension reaches the page. */
 export async function refreshWallet(): Promise<void> {
-  if (current.status !== 'connected') return;
+  if (connector !== undefined || current.status !== 'connected') return;
 
   const eth = provider();
 

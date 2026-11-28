@@ -28,7 +28,7 @@ export type IndexedAgentPage = { items: IndexedAgent[]; total: number; hasMore: 
 
 import { getAddress, type Address } from 'viem';
 import type { AgentDetailResponse, AgentReputationResponse } from '@shared/schemas';
-import type { Feedback, FeedbackResponse } from './types';
+import type { Feedback, FeedbackResponse, RegistrationFile, Service } from './types';
 import type { AgentDetail } from './types';
 import type { TagScale } from '@shared/reputation';
 
@@ -79,6 +79,47 @@ function toFeedback(row: AgentDetailResponse['feedback'][number]): Feedback | nu
   };
 }
 
+function registrationFile(detail: AgentDetailResponse): RegistrationFile | undefined {
+  const hasCopy = Boolean(
+    detail.name || detail.description || detail.imageUrl || detail.services.length
+  );
+
+  if (!hasCopy && detail.active === null && detail.supportedTrust.length === 0) return undefined;
+
+  const file: RegistrationFile = {
+    services: detail.services.map((service) => {
+      const row: Service = { name: service.name, endpoint: service.endpoint };
+
+      if (service.version) row.version = service.version;
+
+      return row;
+    }),
+    supportedTrust: detail.supportedTrust,
+    x402Support: detail.x402,
+    raw: {
+      name: detail.name,
+      description: detail.description,
+      image: detail.imageUrl,
+      services: detail.services,
+      active: detail.active,
+      x402Support: detail.x402,
+      supportedTrust: detail.supportedTrust,
+    },
+  };
+
+  if (detail.name) file.name = detail.name;
+
+  if (detail.description) file.description = detail.description;
+
+  if (detail.imageUrl) file.image = detail.imageUrl;
+
+  if (detail.active !== null) file.active = detail.active;
+
+  if (detail.version) file.version = detail.version;
+
+  return file;
+}
+
 type IndexedDetail = {
   agent: AgentDetail;
   tagScales: Record<string, TagScale>;
@@ -89,18 +130,22 @@ type IndexedDetail = {
 export function indexToAgent(detail: AgentDetailResponse): IndexedDetail {
   const feedback = detail.feedback.flatMap((row) => toFeedback(row) ?? []);
 
-  return {
-    agent: {
-      chainId: detail.chainId,
-      tokenId: BigInt(detail.tokenId),
-      owner: toAddress(detail.owner),
-      agentWallet: toAddress(detail.agentWallet),
-      agentURI: detail.agentUri,
-      reputation: null,
-      feedback,
-      totalFeedback: detail.feedbackCount,
-      ...(detail.registeredAt !== null ? { createdAt: detail.registeredAt } : {}),
-    },
-    tagScales: detail.tagScales,
+  const agent: AgentDetail = {
+    chainId: detail.chainId,
+    tokenId: BigInt(detail.tokenId),
+    owner: toAddress(detail.owner),
+    agentWallet: toAddress(detail.agentWallet),
+    agentURI: detail.agentUri,
+    reputation: null,
+    feedback,
+    totalFeedback: detail.feedbackCount,
   };
+
+  if (detail.registeredAt !== null) agent.createdAt = detail.registeredAt;
+
+  const file = registrationFile(detail);
+
+  if (file) agent.file = file;
+
+  return { agent, tagScales: detail.tagScales };
 }

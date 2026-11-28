@@ -26,7 +26,7 @@ await writeFile(`${fn}/package.json`, `${JSON.stringify({ type: 'module' }, null
 await writeFile(
   `${fn}/.vc-config.json`,
   `${JSON.stringify(
-    { runtime: 'nodejs22.x', handler: 'index.js', launcherType: 'Nodejs' },
+    { runtime: 'nodejs22.x', handler: 'index.js', launcherType: 'Nodejs', maxDuration: 10 },
     null,
     2
   )}\n`

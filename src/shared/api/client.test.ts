@@ -51,6 +51,9 @@ const network = {
   lastIndexedBlock: 10_000,
   syncStatus: 'ok',
   syncedAt: 1_764_000_000,
+  headBlock: null,
+  lagBlocks: null,
+  indexed: false,
 };
 
 const detail = {

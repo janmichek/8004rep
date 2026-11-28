@@ -14,6 +14,9 @@ const networks: Network[] = [
     lastIndexedBlock: 10_000,
     syncStatus: 'ok',
     syncedAt: 1_764_000_000,
+    headBlock: 10_100,
+    lagBlocks: 100,
+    indexed: true,
   },
 ];
 

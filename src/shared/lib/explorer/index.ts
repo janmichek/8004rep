@@ -19,6 +19,8 @@ export { sourceFor, type ResolvedSource } from './data';
 
 export { fetchScanAgentDetail, type ScanAgentDetail } from './data/scan';
 
+export { isChainIndexedFresh } from './data/freshness';
+
 export { indexToAgent } from './data/indexed';
 
 export type { IndexedAgent, IndexedAgentPage } from './data/indexed';
@@ -59,7 +61,12 @@ export { dailyColumns, valueHistogram } from './data/chartData';
 
 export { loadFeedWindow, type FeedWindow } from './data/feed';
 
-export { reviewerDirectory, type OwnerEntry } from './data/directory';
+export {
+  loadAgentWindow,
+  ownerDirectory,
+  reviewerDirectory,
+  type OwnerEntry,
+} from './data/directory';
 
 export { identityAbi } from './abi';
 
@@ -80,20 +87,27 @@ export { toggleStar, starKey, type Star, type StarKind } from './stars';
 export { useIsStarred, useStarCount, useStarred } from './stars/useStars';
 
 export {
+  canConnectWallet,
   connectWallet,
   disconnectWallet,
-  hasInjectedWallet,
+  getWallet,
+  publishConnectedWallet,
+  publishWalletState,
   refreshWallet,
+  registerWalletConnector,
   restoreWallet,
+  type WalletState,
 } from './wallet';
 
 export { useWallet } from './wallet/useWallet';
 
 export { useAsync } from './hooks/useAsync';
 
-export { type ChainFailure } from './hooks/useChainLoad';
+export { useChainLoad, type ChainFailure } from './hooks/useChainLoad';
 
 export { useFeedRows } from './hooks/useFeedRows';
+
+export { useNetworksStatus } from './hooks/useNetworksStatus';
 
 export { usePinnedAgents } from './hooks/usePinnedAgents';
 

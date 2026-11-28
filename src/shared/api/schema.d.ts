@@ -503,6 +503,12 @@ export interface operations {
                         /** @enum {string} */
                         syncStatus: "idle" | "syncing" | "ok" | "error";
                         syncedAt: number | null;
+                        /** @default null */
+                        headBlock: number | null;
+                        /** @default null */
+                        lagBlocks: number | null;
+                        /** @default false */
+                        indexed: boolean;
                     }[];
                 };
             };

@@ -10,10 +10,10 @@ import {
   rpcFailure,
   type ChunkState,
 } from './chunker';
-import { decodeErc8004Log } from './eventDecoder';
 import { rewindIfNeeded, startCursor } from './reorg';
 import { cachedBlock, type BlockCache } from './blocks';
-import type { ChainRpc, IndexerStore, Mutation, RawLog } from './types';
+import { decodeLogs } from './decodeLogs';
+import type { ChainRpc, IndexerStore, RawLog } from './types';
 
 export type SyncOptions = {
   chain: ChainRecord;
@@ -23,6 +23,8 @@ export type SyncOptions = {
   random?: () => number;
   /** Retries for a transient RPC failure before the chain is marked errored. */
   maxRetries?: number;
+  /** Stop after this many successful chunks so other chains can run. */
+  maxChunks?: number;
   log?: (message: string) => void;
 };
 
@@ -55,23 +57,6 @@ async function fetchLogs(
   ]);
 
   return [...identity, ...reputation].toSorted(logOrder);
-}
-
-async function decodeLogs(
-  logs: readonly RawLog[],
-  rpc: ChainRpc,
-  cache: BlockCache
-): Promise<Mutation[]> {
-  const mutations: Mutation[] = [];
-
-  for (const log of logs) {
-    const block = await cachedBlock(rpc, cache, log.blockNumber ?? 0n);
-    const mutation = decodeErc8004Log(log, block?.timestamp ?? 0n);
-
-    if (mutation) mutations.push(mutation);
-  }
-
-  return mutations;
 }
 
 type ChunkOutcome = { state: ChunkState; next: bigint; hash: string | null };
@@ -139,6 +124,8 @@ async function syncLoop(args: {
   };
 
   while (current.from <= safeHead) {
+    if (options.maxChunks !== undefined && current.chunks >= options.maxChunks) break;
+
     const length = chunkLength(current.state, current.from, safeHead);
     const to = current.from + length - 1n;
 

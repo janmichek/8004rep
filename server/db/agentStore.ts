@@ -25,13 +25,15 @@ import { feedbackRowSchema, responseRowSchema } from './rowSchemas';
 
 const LIST_SELECT = `SELECT a.chain_id, a.token_id, a.name, a.description, a.image_url, a.owner,
     a.protocols, a.x402, s.score, s.ci_low, s.ci_high, s.confidence, s.unrated, s.raw_average,
-    s.rated_rows, s.unique_wallets, s.feedback_count, a.registered_at
+    s.rated_rows, s.unique_wallets,
+    COALESCE(s.feedback_count, a.raw_feedback_count, 0) AS feedback_count, a.registered_at
   FROM agents a
   LEFT JOIN agent_scores s ON s.chain_id = a.chain_id AND s.token_id = a.token_id`;
 
 const DETAIL_SELECT = `SELECT a.chain_id, a.token_id, a.name, a.description, a.image_url, a.owner,
     a.agent_wallet, a.agent_uri, a.active, a.x402, a.protocols, a.supported_trust,
-    a.services_json, a.version, a.registered_at, COALESCE(s.feedback_count, 0) AS feedback_count
+    a.services_json, a.version, a.registered_at,
+    COALESCE(s.feedback_count, a.raw_feedback_count, 0) AS feedback_count
   FROM agents a
   LEFT JOIN agent_scores s ON s.chain_id = a.chain_id AND s.token_id = a.token_id
   WHERE a.chain_id = $1 AND a.token_id = $2`;
@@ -87,12 +89,12 @@ async function listAgents(db: Sql, query: AgentsQuery): Promise<AgentPage> {
   const page = query.page ?? 0;
   const pageSize = query.pageSize ?? 25;
 
+  const countFrom = query.ratedOnly
+    ? `FROM agents a LEFT JOIN agent_scores s ON s.chain_id = a.chain_id AND s.token_id = a.token_id ${clause}`
+    : `FROM agents a ${clause}`;
+
   const [totals, rows] = await Promise.all([
-    db.query(
-      `SELECT COUNT(*)::int AS total FROM agents a LEFT JOIN agent_scores s
-      ON s.chain_id = a.chain_id AND s.token_id = a.token_id ${clause}`,
-      where.params
-    ),
+    db.query(`SELECT COUNT(*)::int AS total ${countFrom}`, where.params),
     db.query(
       `${LIST_SELECT} ${clause} ORDER BY ${orderBy(query)} LIMIT $${where.params.length + 1} OFFSET $${where.params.length + 2}`,
       [...where.params, pageSize + 1, page * pageSize]

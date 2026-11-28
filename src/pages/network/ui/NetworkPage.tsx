@@ -21,6 +21,7 @@ export function NetworkPage() {
         feed={feed.feed}
         loading={feed.loading}
         load={feed.load}
+        source={feed.source}
         network={{
           feedback30d: feed.network.data?.feedback30d,
           totalFeedback: feed.network.data?.totalFeedback,
