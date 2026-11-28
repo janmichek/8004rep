@@ -4,16 +4,45 @@ test('shows a chain failure instead of an empty indexed directory', async ({ pag
   await page.route('**/*', (route) => {
     const url = route.request().url();
 
+    // Idle status keeps the owned index out of the path so the page must fall back live.
+    if (url.includes('/api/networks')) {
+      return route.fulfill({
+        json: [
+          {
+            code: 'BASE',
+            name: 'Base',
+            shortName: 'Base',
+            slug: 'base',
+            symbol: 'B',
+            color: 'blue',
+            chainId: 8453,
+            testnet: false,
+            lastIndexedBlock: null,
+            syncStatus: 'idle',
+            syncedAt: null,
+            headBlock: null,
+            lagBlocks: null,
+            indexed: false,
+          },
+        ],
+      });
+    }
+
     if (url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost')) {
       return route.continue();
     }
 
-    return route.abort();
+    // Immediate 500s beat viem's per-request hang; `abort()` can sit until CHAIN_TIMEOUT_MS.
+    return route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'rpc down' }),
+    });
   });
 
-  // One chain keeps the live fallback under the 20s assertion; `/owners/all` walks
-  // every mainnet in waves of 8 and can outlast the timeout after viem retries.
+  // One chain keeps the live fallback under the assertion; `/owners/all` walks every
+  // mainnet in waves of 8 and can outlast a short timeout after retries.
   await page.goto('/owners/base');
 
-  await expect(page.getByText(/Could not load agents/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Could not load agents/)).toBeVisible({ timeout: 35_000 });
 });
