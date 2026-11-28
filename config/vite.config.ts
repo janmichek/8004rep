@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import coverageFloors from './coverage-floors.json' with { type: 'json' };
-
-const root = fileURLToPath(new URL('..', import.meta.url));
+import { alias, root } from './vite.paths';
 
 export default defineConfig({
   // Config lives in config/, so the app root stays the repository root.
@@ -17,14 +15,7 @@ export default defineConfig({
   },
   // server/index.ts serves the production bundle from ./build
   build: { outDir: 'build' },
-  // Vite's tsconfigPaths does not apply TypeScript 7 path mappings, so these mirror tsconfig.json.
-  resolve: {
-    alias: {
-      '@server': fileURLToPath(new URL('../server', import.meta.url)),
-      '@shared': fileURLToPath(new URL('../shared', import.meta.url)),
-      '@test': fileURLToPath(new URL('../test', import.meta.url)),
-    },
-  },
+  resolve: { alias },
   test: {
     // *.spec.ts next to a page belongs to Playwright
     include: ['src/**/*.test.{ts,tsx}', '{scripts,server,api,shared}/**/*.test.ts'],
