@@ -1,7 +1,9 @@
+import { DocsSectionHead } from './DocsSectionHead';
+
 export function DocsSources() {
   return (
     <section id="sources" className="docs-section">
-      <h2>Sources</h2>
+      <DocsSectionHead id="sources" title="Sources" />
       <ul className="docs-sources">
         <li>
           ERC-8004 identity and reputation events, indexed on-chain into 8004rep’s PostgreSQL index.
@@ -16,8 +18,8 @@ export function DocsSources() {
         <li>8004scan’s public API, kept strictly for the comparison tile and “vs 8004scan” tab.</li>
       </ul>
       <p className="docs-note">
-        The explorer reads its own index; 8004scan is a comparison value, not a data source. There
-        is no account to create and nothing to connect.
+        The explorer reads its own index; 8004scan is a comparison value, not a data source. A
+        wallet connection is optional, read-only and never signs a transaction.
       </p>
     </section>
   );

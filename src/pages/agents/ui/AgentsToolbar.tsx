@@ -7,7 +7,7 @@ type Props = {
   loading: boolean;
   rated: boolean;
   networkValue: string;
-  networks: { id: number; name: string }[];
+  networks: { id: number; name: string; slug: string }[];
   onToggleRated: () => void;
   onNetworkChange: (value: string) => void;
 };
@@ -25,21 +25,24 @@ export function AgentsToolbar({
 }: Props) {
   const options = [
     { value: 'all', label: 'All networks' },
-    ...networks.map((chain) => ({ value: String(chain.id), label: chain.name, chainId: chain.id })),
+    ...networks.map((chain) => ({
+      value: chain.slug,
+      label: chain.name,
+      chainId: chain.id,
+    })),
   ];
 
   return (
     <div className="agents-toolbar">
       <p className="agents-meta">
-        {envLabel} ·{' '}
-        {network ? <ChainName chainId={network.id} name={network.name} /> : 'All networks'}
+        <span className="agents-meta-scope">
+          {envLabel} ·{' '}
+          {network ? <ChainName chainId={network.id} name={network.name} /> : 'All networks'}
+        </span>
         {loading || total === undefined ? (
-          <>
-            {' · '}
-            <Skeleton width="8em" height="0.75em" />
-          </>
+          <Skeleton width="7em" height="0.8em" />
         ) : (
-          <> · {total.toLocaleString()} registered</>
+          <span className="agents-count">{total.toLocaleString()} registered</span>
         )}
       </p>
       <div className="agent-tools">

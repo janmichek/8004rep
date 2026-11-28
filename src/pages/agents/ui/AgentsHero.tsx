@@ -1,6 +1,7 @@
-import { Search, Sparkle } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { BrandMark } from '../../../shared/ui';
 
 type Props = {
   chainCount: number;
@@ -18,7 +19,7 @@ export function AgentsHero({ chainCount, initialQuery, onSearch }: Props) {
 
   return (
     <header className="agents-hero">
-      <Sparkle className="agents-hero-icon" size={32} aria-hidden="true" />
+      <BrandMark size={40} decorative />
       <h1>Explore 8004 agents</h1>
       <p className="agents-hero-sub">
         Identity, reputation and validation for trustless agents
@@ -36,7 +37,9 @@ export function AgentsHero({ chainCount, initialQuery, onSearch }: Props) {
             aria-label="Search agents"
           />
         </label>
-        <button type="submit">Search</button>
+        <button type="submit" className="btn btn-primary agents-hero-submit">
+          Search
+        </button>
       </form>
     </header>
   );

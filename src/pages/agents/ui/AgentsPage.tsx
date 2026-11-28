@@ -1,63 +1,38 @@
-import { useParams } from '@tanstack/react-router';
-import { useNetworkEnv, usePinnedAgents, useStarred } from '../../../shared/lib/explorer';
+import { WalletScope } from '../../../shared/ui';
 import { AgentsHero } from './AgentsHero';
 import { AgentsResults } from './AgentsResults';
 import { AgentsToolbar } from './AgentsToolbar';
-import { useAgentsFeed } from './useAgentsFeed';
-import { useAgentsSearchState } from './useAgentsSearchState';
+import { useAgentsView } from './useAgentsView';
 
 export function AgentsPage() {
-  const { slug } = useParams({ from: '/agents/$slug' });
-  const [env] = useNetworkEnv();
-
-  const {
-    rated,
-    page,
-    q,
-    chainQuery,
-    sort,
-    order,
-    registeredSort,
-    scoreSort,
-    feedbackSort,
-    pushQuery,
-    toggleSort,
-  } = useAgentsSearchState();
-
-  const feed = useAgentsFeed({ env, page, rated, q, chainQuery, sort, order });
-  const stars = useStarred();
-  const items = feed.agentsQuery.data?.items ?? [];
-
-  const pinned = usePinnedAgents({
-    items,
-    chains: feed.chains,
-    chainId: feed.selectedChain?.chainId,
-    search: q,
-    stars,
-  });
+  const view = useAgentsView();
+  const { feed, state, pinned } = view;
 
   return (
     <>
       <AgentsHero
         chainCount={feed.envChains.length}
-        initialQuery={q}
-        onSearch={(query) => pushQuery({ q: query, page: 0 })}
+        initialQuery={state.q}
+        onSearch={(query) => state.pushQuery({ q: query, page: 0 })}
       />
+      <WalletScope slug={view.walletSlug} />
       <AgentsToolbar
-        envLabel={env === 'testnet' ? 'Testnet' : 'Mainnet'}
+        envLabel={view.env === 'testnet' ? 'Testnet' : 'Mainnet'}
         network={
           feed.selectedChain
             ? { id: feed.selectedChain.chainId, name: feed.selectedChain.name }
             : undefined
         }
         loading={feed.agentsQuery.isLoading}
-        rated={rated}
-        networkValue={feed.selectedChain ? String(feed.selectedChain.chainId) : 'all'}
-        networks={feed.envChains.map((chain) => ({ id: chain.chainId, name: chain.name }))}
-        onToggleRated={() => pushQuery({ rated: !rated, page: 0 })}
-        onNetworkChange={(value) =>
-          pushQuery({ chain: value === 'all' ? null : Number(value), page: 0 })
-        }
+        rated={state.rated}
+        networkValue={view.networkValue}
+        networks={feed.envChains.map((chain) => ({
+          id: chain.chainId,
+          name: chain.name,
+          slug: chain.slug,
+        }))}
+        onToggleRated={() => state.pushQuery({ rated: !state.rated, page: 0 })}
+        onNetworkChange={view.switchNetwork}
         total={feed.agentsQuery.data?.total}
       />
       <AgentsResults
@@ -66,19 +41,20 @@ export function AgentsPage() {
         pinned={pinned.pinned}
         feed={pinned.feed}
         hasRows={pinned.hasRows}
-        q={q}
-        rated={rated}
-        page={page}
-        sort={sort}
-        order={order}
-        slug={slug}
-        chainQuery={chainQuery}
+        q={state.q}
+        rated={state.rated}
+        page={state.page}
+        pageSize={state.pageSize}
+        sort={state.sort}
+        order={state.order}
+        slug={view.slug}
+        chainQuery={state.chainQuery}
         data={feed.agentsQuery.data}
         chains={feed.chainMap}
-        registeredSort={registeredSort}
-        scoreSort={scoreSort}
-        feedbackSort={feedbackSort}
-        onSort={toggleSort}
+        registeredSort={state.registeredSort}
+        scoreSort={state.scoreSort}
+        feedbackSort={state.feedbackSort}
+        onSort={state.toggleSort}
         onRetry={() => {
           void feed.agentsQuery.refetch();
         }}

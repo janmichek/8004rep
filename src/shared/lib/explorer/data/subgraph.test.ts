@@ -218,3 +218,33 @@ describe('mapFeedbackEvent', () => {
     expect('agentName' in event).toBe(false);
   });
 });
+
+describe('listFeedback', () => {
+  it('asks for a bigger page and returns a cursor only when another page exists', async () => {
+    const feedbacks = Array.from({ length: 101 }, (_, index) => ({
+      clientAddress: '0xabc',
+      value: '60',
+      isRevoked: false,
+      agent: { agentId: String(index + 1) },
+    }));
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { feedbacks } }),
+    });
+    vi.stubGlobal('fetch', fetch);
+    const source = createSubgraphSource({
+      chainId: 8453,
+      subgraphUrl: 'https://sg.example',
+    } as unknown as ChainInfo & { subgraphUrl: string });
+
+    const page = await source.listFeedback({});
+
+    const body = JSON.parse((fetch.mock.calls[0]![1] as { body: string }).body) as {
+      variables: { first: number; skip: number };
+    };
+    expect(body.variables).toMatchObject({ first: 101, skip: 0 });
+    expect(page.items).toHaveLength(100);
+    expect(page.cursor).toBe('100');
+  });
+});

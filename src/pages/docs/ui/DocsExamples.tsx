@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DocsSectionHead } from './DocsSectionHead';
 
 const EXAMPLES: { title: string; body: ReactNode; note: ReactNode }[] = [
   {
@@ -52,11 +53,11 @@ const EXAMPLES: { title: string; body: ReactNode; note: ReactNode }[] = [
 export function DocsExamples() {
   return (
     <section id="examples" className="docs-section">
-      <h2>Worked examples</h2>
-      <p className="docs-section-intro">
-        Three synthetic agents, scored with the same functions the page uses. The point is to see
-        where the filtered score separates from the raw average.
-      </p>
+      <DocsSectionHead
+        id="examples"
+        title="Worked examples"
+        intro="Three synthetic agents, scored with the same functions the page uses. The point is to see where the filtered score separates from the raw average."
+      />
       <div className="docs-groups">
         {EXAMPLES.map((example) => (
           <article key={example.title} className="panel">

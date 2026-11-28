@@ -84,6 +84,16 @@ export { toggleStar, starKey, type Star, type StarKind } from './stars';
 
 export { useIsStarred, useStarCount, useStarred } from './stars/useStars';
 
+export {
+  connectWallet,
+  disconnectWallet,
+  hasInjectedWallet,
+  refreshWallet,
+  restoreWallet,
+} from './wallet';
+
+export { useWallet } from './wallet/useWallet';
+
 export { useAsync } from './hooks/useAsync';
 
 export { useChainLoad, type ChainFailure } from './hooks/useChainLoad';

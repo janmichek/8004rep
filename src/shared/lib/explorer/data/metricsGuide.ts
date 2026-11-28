@@ -153,8 +153,8 @@ export const METRIC_GROUPS: GuideGroup[] = [
       {
         id: 'owner-scale',
         name: 'Owner scale',
-        summary: 'How many agents one owner holds on the chain.',
-        rule: `2–9 is a small owner, ${PORTFOLIO_OWNER_AGENTS}–${MASS_OWNER_AGENTS - 1} a portfolio, ${MASS_OWNER_AGENTS}+ a mass registrant. The count comes from the identity registry’s balanceOf.`,
+        summary: 'How many agents one owner holds on the chain, as an icon chip.',
+        rule: `1 is a single agent, 2–9 few agents, ${PORTFOLIO_OWNER_AGENTS}–${MASS_OWNER_AGENTS - 1} a portfolio owner, ${MASS_OWNER_AGENTS}+ a mass registrant. The count comes from the identity registry’s balanceOf.`,
         where: 'Agent Identity tab, Owners table, owner page.',
         caveat:
           'Platforms and marketplaces legitimately run many agents. A high count is context for the reader, not proof of spam, and it never changes the filtered score.',

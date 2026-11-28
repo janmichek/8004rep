@@ -44,6 +44,7 @@ export function Layout() {
     <>
       <Topbar
         activeSlug={scope.active.slug}
+        routeSlug={scope.slug ?? scope.active.slug}
         listSlug={scope.listSlug}
         starCount={starCount}
         resolved={source.data}
@@ -71,10 +72,6 @@ export function Layout() {
           </div>
         )}
       </main>
-      <footer>
-        Read-only: no wallet, no backend. Data comes straight from the ERC-8004 registries and
-        public subgraphs. <Link to="/docs">How the numbers work</Link>
-      </footer>
     </>
   );
 }

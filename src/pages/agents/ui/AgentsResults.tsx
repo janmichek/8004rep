@@ -14,6 +14,7 @@ type Props = {
   q: string;
   rated: boolean;
   page: number;
+  pageSize: number;
   sort: 'registered' | 'score' | 'feedback' | null;
   order: 'asc' | 'desc';
   slug: string;
@@ -49,7 +50,7 @@ export function AgentsResults(props: Props) {
   }
 
   return (
-    <>
+    <div className="table-zone">
       <AgentList
         pinned={props.pinned}
         feed={props.feed}
@@ -62,13 +63,15 @@ export function AgentsResults(props: Props) {
       <AgentsPager
         rated={props.rated}
         page={props.page}
+        pageSize={props.pageSize}
         hasMore={Boolean(props.data?.hasMore)}
+        total={props.data?.total}
         sort={props.sort}
         slug={props.slug}
         q={props.q}
         chain={props.chainQuery}
         order={props.order}
       />
-    </>
+    </div>
   );
 }

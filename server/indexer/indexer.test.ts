@@ -332,7 +332,7 @@ describe('reorg', () => {
   });
 
   it('rewinds on a hash mismatch', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
 
     const result = await rewindIfNeeded({
@@ -354,7 +354,7 @@ describe('reorg', () => {
   });
 
   it('defers the reorg check when the block is unavailable', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
 
     const rpc = fakeRpc({
@@ -382,7 +382,7 @@ describe('reorg', () => {
   });
 
   it('rewinds to before genesis when the cursor is shallow', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
 
     const result = await rewindIfNeeded({
@@ -427,7 +427,7 @@ describe('reorg', () => {
 
 describe('syncChain', () => {
   it('applies chunks and writes a final cursor', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
 
     const result = await syncChain({
@@ -437,14 +437,14 @@ describe('syncChain', () => {
       sleep: async () => undefined,
     });
 
-    expect(result.safeHead).toBe(990n);
+    expect(result.safeHead).toBe(1000n - BigInt(chain.confirmations));
     expect(result.chunks).toBeGreaterThan(0);
     expect(store.chunks.length).toBeGreaterThan(0);
     expect(store.cursor?.status).toBe('ok');
   });
 
   it('halves the window on a range error', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
     let calls = 0;
 
@@ -463,7 +463,7 @@ describe('syncChain', () => {
   });
 
   it('retries transient failures', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
     let failures = 1;
 
@@ -483,7 +483,7 @@ describe('syncChain', () => {
   });
 
   it('fails a chunk instead of defaulting a missing block timestamp', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
 
     const rpc = fakeRpc({
@@ -497,7 +497,7 @@ describe('syncChain', () => {
   });
 
   it('retries with the default sleep', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
     let failures = 1;
 
@@ -517,7 +517,7 @@ describe('syncChain', () => {
   });
 
   it('marks the cursor errored on a fatal failure', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
     const store = fakeStore();
 
     const rpc = fakeRpc({
@@ -532,7 +532,7 @@ describe('syncChain', () => {
   });
 
   it('continues after a reorg rewind', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
 
     const store = fakeStore({
       chainId: chain.chainId,
@@ -555,7 +555,7 @@ describe('syncChain', () => {
   });
 
   it('does nothing when the safe head is behind the cursor', async () => {
-    const chain = chainOf(8453);
+    const chain = chainOf(421614);
 
     const store = fakeStore({
       chainId: chain.chainId,

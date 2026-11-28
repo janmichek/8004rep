@@ -5,25 +5,67 @@ import type { Scope } from './useScope';
 
 export type ChainFailure = { chain: ChainInfo; message: string };
 
+/** Public RPCs rate-limit a burst of every chain at once, so walk the scope in waves. */
+const MAX_PARALLEL_CHAINS = 6;
+/** A chain that never answers must not hold a list page forever. */
+const CHAIN_TIMEOUT_MS = 20_000;
+
+function withTimeout<T>(load: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`no answer after ${CHAIN_TIMEOUT_MS / 1000}s`)),
+      CHAIN_TIMEOUT_MS
+    );
+  });
+
+  return Promise.race([load, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Runs the chains a few at a time and reports each value as it arrives. Chains
+ * are independent HTTP reads, so one slow network must not hold back the rest.
+ */
+function orderedFailures(chains: ChainInfo[], failures: Map<number, ChainFailure>): ChainFailure[] {
+  return chains.flatMap((chain) => {
+    const failure = failures.get(chain.chainId);
+    return failure ? [failure] : [];
+  });
+}
+
 async function loadChains<T>(
   chains: ChainInfo[],
-  load: (chain: ChainInfo) => Promise<T>
-): Promise<{ values: { chain: ChainInfo; value: T }[]; failed: ChainFailure[] }> {
-  const values: { chain: ChainInfo; value: T }[] = [];
-  const failed: ChainFailure[] = [];
-  for (const chain of chains) {
-    try {
-      values.push({ chain, value: await load(chain) });
-    } catch (err) {
-      failed.push({ chain, message: errorMessage(err) });
+  load: (chain: ChainInfo) => Promise<T>,
+  onValue: (chain: ChainInfo, value: T) => void,
+  onFailure: (failed: ChainFailure[]) => void
+): Promise<ChainFailure[]> {
+  const failures = new Map<number, ChainFailure>();
+  let next = 0;
+
+  async function worker() {
+    while (next < chains.length) {
+      const chain = chains[next++];
+      if (!chain) return;
+      try {
+        onValue(chain, await withTimeout(load(chain)));
+      } catch (err) {
+        failures.set(chain.chainId, { chain, message: errorMessage(err) });
+        onFailure(orderedFailures(chains, failures));
+      }
     }
   }
-  return { values, failed };
+
+  await Promise.all(
+    Array.from({ length: Math.min(MAX_PARALLEL_CHAINS, chains.length) }, () => worker())
+  );
+
+  return orderedFailures(chains, failures);
 }
 
 /**
  * Runs `load` for every chain of the scope and keeps the last value per chain,
- * so a page can extend one chain without refetching the others.
+ * so a page can extend one chain without refetching the others. Results stream
+ * in per chain: the first network that answers renders while the rest load.
  */
 export function useChainLoad<T>(
   scope: Scope,
@@ -46,32 +88,41 @@ export function useChainLoad<T>(
     const current = ++runRef.current;
     setLoading(true);
     setError(undefined);
+    if (!extend) {
+      valuesRef.current = {};
+      setValues({});
+      setLoaded(false);
+      setFailed([]);
+    }
     try {
-      const result = await loadChains(scopeRef.current.chains, (chain) =>
-        loadOneRef.current(chain, extend ? valuesRef.current[chain.chainId] : undefined)
+      const failures = await loadChains(
+        scopeRef.current.chains,
+        (chain) => loadOneRef.current(chain, extend ? valuesRef.current[chain.chainId] : undefined),
+        (chain, value) => {
+          if (current !== runRef.current) return;
+          const next = { ...valuesRef.current, [chain.chainId]: value };
+          valuesRef.current = next;
+          setValues(next);
+          setLoaded(true);
+        },
+        (partial) => {
+          if (current === runRef.current) setFailed(partial);
+        }
       );
       if (current !== runRef.current) return;
-      setFailed(result.failed);
-      const held = Object.keys(valuesRef.current).length > 0;
-      if (!result.values.length && result.failed.length && !(extend && held)) {
-        const first = result.failed[0];
+      setFailed(failures);
+      // A failure on one chain is fine as long as another chain produced rows;
+      // only a scope where everything failed becomes a page error.
+      if (failures.length && Object.keys(valuesRef.current).length === 0) {
+        const first = failures[0];
         if (first) setError(`${first.chain.name}: ${first.message}`);
-        return;
       }
-      const next: Record<number, T> = extend ? { ...valuesRef.current } : {};
-      for (const { chain, value } of result.values) next[chain.chainId] = value;
-      valuesRef.current = next;
-      setValues(next);
-      setLoaded(true);
     } finally {
       if (current === runRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    valuesRef.current = {};
-    setValues({});
-    setLoaded(false);
     void load();
     // oxlint-disable-next-line react/exhaustive-deps -- a new scope key restarts the walk
   }, [scope.key]);

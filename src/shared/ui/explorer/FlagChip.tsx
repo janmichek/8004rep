@@ -10,6 +10,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import type { FocusEvent, MouseEvent } from 'react';
 import { FLAG_INFO, type RowFlag } from '../../lib/explorer/data/feedbackStats';
 
 const ICONS: Record<RowFlag, LucideIcon> = {
@@ -24,11 +25,19 @@ const ICONS: Record<RowFlag, LucideIcon> = {
   'unlisted-endpoint': Link2Off,
 };
 
-export function FlagChip({ flag }: { flag: RowFlag }) {
+type Props = {
+  flag: RowFlag;
+  onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
+  onMouseLeave?: () => void;
+  onFocus?: (event: FocusEvent<HTMLElement>) => void;
+  onBlur?: () => void;
+};
+
+export function FlagChip({ flag, ...events }: Props) {
   const Icon = ICONS[flag];
 
   return (
-    <span className={`chip flag-chip flag-${flag}`}>
+    <span {...events} className={`chip flag-chip flag-${flag}`}>
       <Icon size={12} strokeWidth={2} aria-hidden="true" />
       {FLAG_INFO[flag].label}
     </span>

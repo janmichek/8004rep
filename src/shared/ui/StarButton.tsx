@@ -1,5 +1,6 @@
-import type { MouseEvent } from 'react';
-import { toggleStar, useIsStarred, type StarKind } from '../lib/explorer';
+import { useState, type MouseEvent } from 'react';
+import { toggleStar, useIsStarred, useWallet, type StarKind } from '../lib/explorer';
+import { SignInPrompt } from './wallet/SignInPrompt';
 
 type Props = {
   kind: StarKind;
@@ -10,40 +11,105 @@ type Props = {
   variant?: 'icon' | 'label' | undefined;
 };
 
+function titleFor(signedIn: boolean, on: boolean, label: string): string {
+  if (!signedIn) return `Sign in to star ${label}`;
+
+  if (on) return `Remove ${label} from starred`;
+
+  return `Star ${label}`;
+}
+
+function shortTitle(signedIn: boolean, on: boolean): string {
+  if (!signedIn) return 'Sign in to star';
+
+  if (on) return 'Remove from starred';
+
+  return 'Star';
+}
+
+function starClass(on: boolean, signedIn: boolean): string {
+  let name = 'star-icon-btn';
+
+  if (on) name += ' on';
+
+  if (!signedIn) name += ' locked';
+
+  return name;
+}
+
+function starLabelClass(on: boolean, signedIn: boolean): string {
+  let name = 'filter-toggle star-toggle';
+
+  if (on) name += ' on';
+
+  if (!signedIn) name += ' locked';
+
+  return name;
+}
+
+function isSignedIn(status: string, address: string | undefined): boolean {
+  return status === 'connected' && address !== undefined;
+}
+
 export function StarButton({ kind, chainId, id, label, image, variant = 'label' }: Props) {
   const on = useIsStarred(kind, chainId, id);
+  const wallet = useWallet();
+  const signedIn = isSignedIn(wallet.status, wallet.address);
+  const [prompt, setPrompt] = useState(false);
+  const className = starClass(on, signedIn);
+  const labelClassName = starLabelClass(on, signedIn);
 
   function onToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
     event.preventDefault();
 
+    if (!signedIn) {
+      setPrompt(true);
+
+      return;
+    }
+
     if (image) toggleStar({ kind, chainId, id, label, image });
     else toggleStar({ kind, chainId, id, label });
   }
 
-  if (variant === 'icon') {
-    return (
-      <button
-        type="button"
-        className={`star-icon-btn${on ? ' on' : ''}`}
-        aria-pressed={on}
-        aria-label={on ? `Remove ${label} from starred` : `Star ${label}`}
-        title={on ? 'Remove from starred' : 'Star'}
-        onClick={onToggle}
-      >
-        ★
-      </button>
-    );
-  }
-
-  return (
+  const icon = (
     <button
       type="button"
-      className={`filter-toggle star-toggle${on ? ' on' : ''}`}
+      className={className}
       aria-pressed={on}
+      aria-label={titleFor(signedIn, on, label)}
+      title={shortTitle(signedIn, on)}
+      onClick={onToggle}
+    >
+      ★
+    </button>
+  );
+
+  const text = (
+    <button
+      type="button"
+      className={labelClassName}
+      aria-pressed={on}
+      aria-label={titleFor(signedIn, on, label)}
+      title={shortTitle(signedIn, on)}
       onClick={onToggle}
     >
       <span aria-hidden="true">{on ? '★' : '☆'}</span> {on ? 'Starred' : 'Star'}
     </button>
+  );
+
+  return (
+    <>
+      {variant === 'icon' ? icon : text}
+      {prompt ? (
+        <SignInPrompt
+          title={`Sign in to star ${label}`}
+          onClose={() => {
+            setPrompt(false);
+          }}
+        />
+      ) : null}
+    </>
   );
 }

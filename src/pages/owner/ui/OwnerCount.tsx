@@ -1,5 +1,5 @@
 import { ownerScale } from '../../../shared/lib/explorer';
-import { Skeleton } from '../../../shared/ui';
+import { OwnerScaleChip, Skeleton } from '../../../shared/ui';
 
 export function OwnerCount({
   owned,
@@ -22,10 +22,7 @@ export function OwnerCount({
 
   const scale = ownerScale(owned);
 
-  return (
-    <span className={`chip ${scale?.level === 'warn' ? 'warn' : ''}`} title={scale?.rule}>
-      {owned} {owned === 1 ? 'agent' : 'agents'}
-      {scale && scale.bracket !== 'single' ? ` · ${scale.label}` : ''}
-    </span>
-  );
+  if (!scale) return null;
+
+  return <OwnerScaleChip scale={scale} count />;
 }

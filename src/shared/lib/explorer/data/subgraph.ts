@@ -16,8 +16,11 @@ const QUERY_TIMEOUT_MS = 15000;
 const FEEDBACK_PAGE = 500;
 /** Upper bound on rows loaded for one agent, so a farm cannot freeze the tab. */
 const FEEDBACK_CEILING = 5000;
-/** Feed rows per page (newest first). */
-const FEEDBACK_FEED_LIMIT = 25;
+/**
+ * Feed rows per page (newest first). The list pages ask for 100–250 rows, so a
+ * bigger page turns ten sequential gateway round-trips into three (or one).
+ */
+const FEEDBACK_FEED_LIMIT = 100;
 
 /** POSTs a GraphQL query; rejects on HTTP errors and on a body carrying `errors`. */
 export async function gql<T>(

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHAIN_CATALOG } from '../../shared/chains';
 import type { QueryParam, Sql } from './client';
 import { createAgentStore } from './agentStore';
 import { createNetworkStore } from './networkStore';
@@ -214,7 +215,7 @@ describe('networkStore', () => {
     const networks = await createNetworkStore(db).listNetworks();
     const base = networks.find((network) => network.chainId === 8453);
 
-    expect(networks).toHaveLength(13);
+    expect(networks).toHaveLength(CHAIN_CATALOG.length);
     expect(base?.lastIndexedBlock).toBe(10_000);
     expect(base?.syncStatus).toBe('ok');
     expect(base?.syncedAt).toBe(1_764_000_000);

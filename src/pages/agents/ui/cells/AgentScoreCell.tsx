@@ -16,8 +16,10 @@ export function AgentScoreCell({ agent }: Props) {
   if (agent.unrated || agent.score === null) {
     return (
       <td className="score-cell">
-        <span className="score-label muted">Unrated</span>
-        <span className="muted score-note">no ratings</span>
+        <span className="score-cell-inner">
+          <span className="score-unrated">Unrated</span>
+          <span className="score-note">no ratings</span>
+        </span>
       </td>
     );
   }
@@ -26,10 +28,14 @@ export function AgentScoreCell({ agent }: Props) {
 
   return (
     <td className="score-cell" title={intervalTitle(agent)}>
-      <span className="score-label">{formatScore(Math.round(score * 10) / 10)}</span>
-      <span className="chip score-confidence">{agent.confidence}</span>
-      <span className="score-track" aria-hidden="true">
-        <span className="score-fill" style={{ width: `${score}%` }} />
+      <span className="score-cell-inner">
+        <span className="score-main">
+          <span className="score-label">{formatScore(Math.round(score * 10) / 10)}</span>
+          <span className="chip score-confidence">{agent.confidence}</span>
+        </span>
+        <span className="score-track" aria-hidden="true">
+          <span className="score-fill" style={{ width: `${score}%` }} />
+        </span>
       </span>
     </td>
   );

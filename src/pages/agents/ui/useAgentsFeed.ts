@@ -3,19 +3,19 @@ import { useMemo } from 'react';
 import { fetchAgents, fetchNetworks, type AgentListQuery } from '../../../shared/api';
 import type { NetworkEnv } from '../../../shared/lib/explorer';
 
-const PAGE_SIZE = 25;
 const RATED_SIZE = 50;
 
 export function useAgentsFeed(args: {
   env: NetworkEnv;
   page: number;
+  pageSize: number;
   rated: boolean;
   q: string;
   chainQuery: number | undefined;
   sort: 'registered' | 'score' | 'feedback' | null;
   order: 'asc' | 'desc';
 }) {
-  const { env, page, rated, q, chainQuery, sort, order } = args;
+  const { env, page, pageSize, rated, q, chainQuery, sort, order } = args;
 
   const chainsQuery = useQuery({ queryKey: ['networks'], queryFn: fetchNetworks });
 
@@ -32,11 +32,11 @@ export function useAgentsFeed(args: {
   );
 
   const agentsQuery = useQuery({
-    queryKey: ['agents', env, page, rated, q, selectedChain?.chainId, sort, order],
+    queryKey: ['agents', env, page, pageSize, rated, q, selectedChain?.chainId, sort, order],
     queryFn: () => {
       const params: AgentListQuery = {
         page,
-        pageSize: rated ? RATED_SIZE : PAGE_SIZE,
+        pageSize: rated ? RATED_SIZE : pageSize,
         env,
       };
 

@@ -1,14 +1,14 @@
 import { CalibrationTable } from './CalibrationTable';
+import { DocsSectionHead } from './DocsSectionHead';
 
 export function DocsCalibration() {
   return (
     <section id="calibration" className="docs-section">
-      <h2>Calibration</h2>
-      <p className="docs-section-intro">
-        A score is only useful if its ranking survives a reasonable change of parameters. The
-        calibration script runs the same agents under seven settings and reports how many land in
-        each tier, plus Spearman’s rank correlation against the defaults.
-      </p>
+      <DocsSectionHead
+        id="calibration"
+        title="Calibration"
+        intro="A score is only useful if its ranking survives a reasonable change of parameters. The calibration script runs the same agents under seven settings and reports how many land in each tier, plus Spearman's rank correlation against the defaults."
+      />
       <pre>
         <code>bun run calibrate path/to/feedback.json</code>
       </pre>

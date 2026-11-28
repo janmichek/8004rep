@@ -5,9 +5,15 @@ import { viemChainFor } from './viemChains';
 
 describe('chain catalog', () => {
   it('lists every supported chain once', () => {
-    expect(CHAIN_CATALOG).toHaveLength(13);
-    expect(new Set(CHAIN_CATALOG.map((chain) => chain.chainId)).size).toBe(13);
-    expect(new Set(CHAIN_CATALOG.map((chain) => chain.slug)).size).toBe(13);
+    expect(CHAIN_CATALOG).toHaveLength(35);
+    expect(new Set(CHAIN_CATALOG.map((chain) => chain.chainId)).size).toBe(35);
+    expect(new Set(CHAIN_CATALOG.map((chain) => chain.slug)).size).toBe(35);
+  });
+
+  it('maps every catalog chain onto a viem chain', () => {
+    expect(CHAIN_CATALOG.every((chain) => viemChainFor(chain.chainId).id === chain.chainId)).toBe(
+      true
+    );
   });
 
   it('uses the chain-family registry addresses', () => {

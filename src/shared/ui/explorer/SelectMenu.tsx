@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChainIcon } from '../marks/ChainIcon';
+import { useDismiss } from '../useDismiss';
 
 export type SelectOption = { value: string; label: string; disabled?: boolean; chainId?: number };
 
@@ -19,26 +20,7 @@ export function SelectMenu({ options, label, value, placeholder, compact, onChan
   const root = useRef<HTMLDivElement>(null);
   const selected = options.find((option) => option.value === value);
 
-  useEffect(() => {
-    if (!open) return undefined;
-
-    function close(event: MouseEvent) {
-      if (root.current && event.target instanceof Node && !root.current.contains(event.target))
-        setOpen(false);
-    }
-
-    function key(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', key);
-
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', key);
-    };
-  }, [open]);
+  useDismiss(root, open, () => setOpen(false));
 
   function pick(next: string) {
     setOpen(false);

@@ -1,10 +1,13 @@
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
+import { Pagination } from '../../../shared/ui';
 import { buildAgentsSearch } from './agentsSearch';
 
 type Props = {
   rated: boolean;
   page: number;
+  pageSize: number;
   hasMore: boolean;
+  total?: number | undefined;
   sort: 'registered' | 'score' | 'feedback' | null;
   slug: string;
   q: string;
@@ -12,42 +15,38 @@ type Props = {
   order: 'asc' | 'desc';
 };
 
-function linkFor(page: number, props: Props) {
-  return {
-    to: '/agents/$slug' as const,
-    params: { slug: props.slug },
-    search: buildAgentsSearch({
-      q: props.q,
-      chain: props.chain,
-      rated: false,
-      page,
-      sort: props.sort,
-      order: props.order,
-    }),
-  };
-}
+const PAGE_SIZES = [10, 25, 50, 100];
 
 export function AgentsPager(props: Props) {
+  const navigate = useNavigate();
+
   if (props.rated) return null;
 
-  if (props.page <= 0 && !props.hasMore) return null;
-
-  const newer = props.sort ? '← Previous' : '← Newer';
-  const older = props.sort ? 'Next →' : 'Older →';
+  function go(next: number, pageSize = props.pageSize) {
+    void navigate({
+      to: '/agents/$slug',
+      params: { slug: props.slug },
+      search: buildAgentsSearch({
+        q: props.q,
+        chain: props.chain,
+        rated: false,
+        page: next,
+        pageSize,
+        sort: props.sort,
+        order: props.order,
+      }),
+    });
+  }
 
   return (
-    <nav className="pager" aria-label="Pagination">
-      {props.page > 0 ? (
-        <Link {...linkFor(props.page - 1, props)}>{newer}</Link>
-      ) : (
-        <span className="muted">{newer}</span>
-      )}
-      <span>Page {props.page + 1}</span>
-      {props.hasMore ? (
-        <Link {...linkFor(props.page + 1, props)}>{older}</Link>
-      ) : (
-        <span className="muted">{older}</span>
-      )}
-    </nav>
+    <Pagination
+      page={props.page}
+      pageSize={props.pageSize}
+      hasMore={props.hasMore}
+      total={props.total}
+      onPage={(next) => go(next)}
+      pageSizeOptions={PAGE_SIZES}
+      onPageSize={(size) => go(0, size)}
+    />
   );
 }

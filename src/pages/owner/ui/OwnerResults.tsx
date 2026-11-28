@@ -10,9 +10,9 @@ type Props = {
   scores: Map<bigint, ReputationSummary> | undefined;
   page: number;
   hasMore: boolean;
+  total?: number | undefined;
   sort: OwnerSort | null;
   order: OwnerOrder;
-  activeSort: OwnerSort | null;
   canSortCreated: boolean;
   createdSort: OwnerOrder | null;
   slug: string;
@@ -22,7 +22,7 @@ type Props = {
 
 export function OwnerResults(props: Props) {
   return (
-    <>
+    <div className="table-zone">
       {props.items.length === 0 ? (
         <section className="state muted">
           {props.page > 0 ? (
@@ -51,10 +51,10 @@ export function OwnerResults(props: Props) {
         address={props.address}
         page={props.page}
         hasMore={props.hasMore}
+        total={props.total}
         sort={props.sort}
         order={props.order}
-        activeSort={props.activeSort}
       />
-    </>
+    </div>
   );
 }

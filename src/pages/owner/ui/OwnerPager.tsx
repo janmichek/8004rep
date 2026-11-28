@@ -1,4 +1,5 @@
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
+import { Pagination } from '../../../shared/ui';
 import { ownerSearchFor, type OwnerOrder, type OwnerSort } from './ownerSearch';
 
 type Props = {
@@ -6,46 +7,33 @@ type Props = {
   address: string;
   page: number;
   hasMore: boolean;
+  total?: number | undefined;
   sort: OwnerSort | null;
   order: OwnerOrder;
-  activeSort: OwnerSort | null;
 };
 
-function pageSearch(page: number, sort: OwnerSort | null, order: OwnerOrder) {
-  return ownerSearchFor({ currentSort: sort, currentOrder: order, page });
-}
+export function OwnerPager(props: Props) {
+  const navigate = useNavigate();
 
-export function OwnerPager({ slug, address, page, hasMore, sort, order, activeSort }: Props) {
-  if (page <= 0 && !hasMore) return null;
-
-  const newer = activeSort ? '← Previous' : '← Newer';
-  const older = activeSort ? 'Next →' : 'Older →';
+  function go(next: number) {
+    void navigate({
+      to: '/owners/$slug/$address',
+      params: { slug: props.slug, address: props.address },
+      search: ownerSearchFor({
+        currentSort: props.sort,
+        currentOrder: props.order,
+        page: next,
+      }),
+    });
+  }
 
   return (
-    <nav className="pager" aria-label="Pagination">
-      {page > 0 ? (
-        <Link
-          to="/owners/$slug/$address"
-          params={{ slug, address }}
-          search={pageSearch(page - 1, sort, order)}
-        >
-          {newer}
-        </Link>
-      ) : (
-        <span className="muted">{newer}</span>
-      )}
-      <span>Page {page + 1}</span>
-      {hasMore ? (
-        <Link
-          to="/owners/$slug/$address"
-          params={{ slug, address }}
-          search={pageSearch(page + 1, sort, order)}
-        >
-          {older}
-        </Link>
-      ) : (
-        <span className="muted">{older}</span>
-      )}
-    </nav>
+    <Pagination
+      page={props.page}
+      pageSize={25}
+      hasMore={props.hasMore}
+      total={props.total}
+      onPage={go}
+    />
   );
 }

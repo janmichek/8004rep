@@ -1,11 +1,13 @@
+import { DocsSectionHead } from './DocsSectionHead';
+
 export function DocsApi() {
   return (
     <section id="api" className="docs-section">
-      <h2>API and published formula</h2>
-      <p className="docs-section-intro">
-        The score is not a private ranking. The formula, parameters and every input are published,
-        and the same report the page renders is available as JSON.
-      </p>
+      <DocsSectionHead
+        id="api"
+        title="API and published formula"
+        intro="The score is not a private ranking. The formula, parameters and every input are published, and the same report the page renders is available as JSON."
+      />
       <pre>
         <code>{`curl https://8004rep.example/api/reputation/spec
 curl https://8004rep.example/api/agents/8453/1
