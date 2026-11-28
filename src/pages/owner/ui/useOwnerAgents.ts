@@ -14,7 +14,6 @@ export function useOwnerAgents() {
   const scores = useOwnerScores(chain, data?.items);
   const canSortCreated = data?.sourceKind === 'subgraph';
   const createdSort = canSortCreated && sort === 'created' ? order : null;
-  const activeSort = sort === 'created' && !canSortCreated ? null : sort;
 
   return {
     slug,
@@ -31,7 +30,6 @@ export function useOwnerAgents() {
     scores,
     canSortCreated,
     createdSort,
-    activeSort,
     toggleSort,
   };
 }

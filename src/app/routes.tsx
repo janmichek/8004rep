@@ -28,6 +28,7 @@ const agentsSearchSchema = z.object({
   q: z.string().optional(),
   chain: z.coerce.number().optional(),
   page: z.coerce.number().optional(),
+  pageSize: z.coerce.number().int().min(10).max(100).optional(),
   sort: z.enum(['registered', 'score', 'feedback']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
   rated: ratedInput.optional().transform((value) => {

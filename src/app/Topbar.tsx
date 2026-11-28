@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router';
-import { SourceBadge } from '../shared/ui';
+import { Star } from 'lucide-react';
+import { BrandMark, SourceBadge, WalletMenu } from '../shared/ui';
 import { EnvSwitch } from '../features/env-switch';
+import { HeaderNetworkSwitch } from '../features/network-picker';
 import type { NetworkEnv, ResolvedSource } from '../shared/lib/explorer';
 
 type Props = {
   activeSlug: string;
+  routeSlug: string;
   listSlug: string;
   starCount: number;
   resolved?: ResolvedSource | undefined;
@@ -14,11 +17,22 @@ type Props = {
 
 const activeProps = { className: 'router-link-active' };
 
-export function Topbar({ activeSlug, listSlug, starCount, resolved, showSource, onSwitch }: Props) {
+export function Topbar({
+  activeSlug,
+  routeSlug,
+  listSlug,
+  starCount,
+  resolved,
+  showSource,
+  onSwitch,
+}: Props) {
   return (
     <header className="topbar">
-      <Link className="brand" to="/agents/$slug" params={{ slug: activeSlug }}>
-        8004<span>rep</span>
+      <Link className="brand" to="/agents/$slug" params={{ slug: activeSlug }} aria-label="8004rep">
+        <BrandMark size={28} decorative />
+        <span className="brand-word" aria-hidden="true">
+          8004<span>rep</span>
+        </span>
       </Link>
       <nav className="nav">
         <Link to="/agents/$slug" params={{ slug: activeSlug }} activeProps={activeProps}>
@@ -41,6 +55,7 @@ export function Topbar({ activeSlug, listSlug, starCount, resolved, showSource, 
         </Link>
       </nav>
       <div className="topbar-right">
+        <HeaderNetworkSwitch slug={routeSlug} activeSlug={activeSlug} />
         <EnvSwitch onSwitch={onSwitch} />
         {showSource ? <SourceBadge resolved={resolved} /> : null}
         <Link
@@ -50,9 +65,10 @@ export function Topbar({ activeSlug, listSlug, starCount, resolved, showSource, 
           aria-label={`Starred (${starCount})`}
           title="Starred agents, owners and reviewers"
         >
-          <span aria-hidden="true">★</span>
+          <Star size={15} aria-hidden="true" />
           {starCount > 0 ? <span className="star-count">{starCount}</span> : null}
         </Link>
+        <WalletMenu activeSlug={activeSlug} />
       </div>
     </header>
   );

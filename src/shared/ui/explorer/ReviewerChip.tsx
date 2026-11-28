@@ -1,4 +1,5 @@
 import { Files, Stamp, ThumbsDown, UserRound, Users, type LucideIcon } from 'lucide-react';
+import type { FocusEvent, MouseEvent } from 'react';
 import { LABEL_INFO, type ReviewerLabel } from '../../lib/explorer/data/reviewerProfile';
 
 const ICONS: Record<ReviewerLabel, LucideIcon> = {
@@ -9,11 +10,19 @@ const ICONS: Record<ReviewerLabel, LucideIcon> = {
   harsh: ThumbsDown,
 };
 
-export function ReviewerChip({ label }: { label: ReviewerLabel }) {
+type Props = {
+  label: ReviewerLabel;
+  onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
+  onMouseLeave?: () => void;
+  onFocus?: (event: FocusEvent<HTMLElement>) => void;
+  onBlur?: () => void;
+};
+
+export function ReviewerChip({ label, ...events }: Props) {
   const Icon = ICONS[label];
 
   return (
-    <span className={`chip reviewer-chip reviewer-${label}`}>
+    <span {...events} className={`chip reviewer-chip reviewer-${label}`}>
       <Icon size={12} strokeWidth={2} aria-hidden="true" />
       {LABEL_INFO[label].label}
     </span>

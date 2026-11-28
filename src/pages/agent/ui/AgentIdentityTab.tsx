@@ -9,7 +9,7 @@ import {
   toDisplayUrl,
 } from '../../../shared/lib/explorer';
 import type { AgentDetail, ChainInfo, RegistrationFile } from '../../../shared/lib/explorer';
-import { AddressIdenticon, Disclosure } from '../../../shared/ui';
+import { AddressIdenticon, Disclosure, OwnerScaleChip } from '../../../shared/ui';
 import { EndpointProbe } from './EndpointProbe';
 
 type Props = {
@@ -50,12 +50,7 @@ export function AgentIdentityTab({ agent, chain, file, rawJson, ownerAgents }: P
                 <span className="muted">—</span>
               )}
               {scale && scale.bracket !== 'single' ? (
-                <span
-                  className={`chip ${scale.level === 'warn' ? 'warn' : ''}`}
-                  title={scale.rule}
-                >
-                  {scale.label} · {scale.agents}
-                </span>
+                <OwnerScaleChip scale={scale} count />
               ) : null}
             </dd>
             <dt>Agent wallet</dt>

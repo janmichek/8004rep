@@ -235,6 +235,29 @@ describe('listFeedback metadata', () => {
     expect(page.items[0]!.agentOwner).toBe(OWNER);
     expect(page.items[0]!.agentWallet).toBeUndefined();
   });
+
+  it('reads an agent owner and wallet once across feed pages', async () => {
+    const calls = { ownerOf: 0, getAgentWallet: 0 };
+    const source = createRpcSource(
+      chain,
+      scannedClient((functionName) => {
+        if (functionName === 'ownerOf') {
+          calls.ownerOf++;
+
+          return OWNER;
+        }
+        if (functionName === 'getAgentWallet') {
+          calls.getAgentWallet++;
+
+          return WALLET;
+        }
+        throw new Error('unexpected');
+      })
+    );
+    await source.listFeedback({});
+    await source.listFeedback({});
+    expect(calls).toEqual({ ownerOf: 1, getAgentWallet: 1 });
+  });
 });
 
 describe('listAgents by owner', () => {

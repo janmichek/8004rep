@@ -20,9 +20,17 @@ export { AgentAvatar } from './marks/AgentAvatar';
 
 export { AddressIdenticon } from './marks/AddressIdenticon';
 
+export { BrandMark } from './marks/BrandMark';
+
 export { ChainIcon } from './marks/ChainIcon';
 
 export { StarButton } from './StarButton';
+
+export { SignInPrompt } from './wallet/SignInPrompt';
+
+export { WalletMenu } from './wallet/WalletMenu';
+
+export { WalletScope } from './wallet/WalletScope';
 
 export { ActivityGrid } from './explorer/ActivityGrid';
 
@@ -47,6 +55,12 @@ export { FlagChip } from './explorer/FlagChip';
 export { Hint } from './explorer/Hint';
 
 export { PageHeader } from './explorer/PageHeader';
+
+export { OwnerScaleBadge } from './explorer/OwnerScaleBadge';
+
+export { OwnerScaleChip } from './explorer/OwnerScaleChip';
+
+export { Pagination } from './explorer/Pagination';
 
 export type { PageFact } from './explorer/PageHeaderTitle';
 

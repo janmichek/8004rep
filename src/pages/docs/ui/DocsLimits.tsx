@@ -1,3 +1,5 @@
+import { DocsSectionHead } from './DocsSectionHead';
+
 const LIMITS = [
   {
     title: 'On-chain feedback are only as independent as their wallets.',
@@ -40,11 +42,11 @@ const LIMITS = [
 export function DocsLimits() {
   return (
     <section id="limits" className="docs-section">
-      <h2>What it cannot see</h2>
-      <p className="docs-section-intro">
-        A score is only as good as the evidence behind it. These are the gaps the page will not
-        paper over.
-      </p>
+      <DocsSectionHead
+        id="limits"
+        title="What it cannot see"
+        intro="A score is only as good as the evidence behind it. These are the gaps the page will not paper over."
+      />
       <ul className="docs-limits">
         {LIMITS.map((limit) => (
           <li key={limit.title}>

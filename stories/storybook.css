@@ -1,0 +1,90 @@
+.story-stage {
+  min-height: 100vh;
+  padding: 28px;
+  background:
+    radial-gradient(40rem 20rem at 10% -10%, rgb(34 211 238 / 8%), transparent 70%), #070b12;
+}
+
+.story-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.story-mark {
+  display: flex;
+  width: 128px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #1d2a3a;
+  border-radius: 10px;
+  background: #0d1420;
+}
+
+.story-mark figcaption {
+  display: flex;
+  flex-direction: column;
+  color: #dfe6f0;
+  font-size: 12px;
+}
+
+.story-mark small {
+  color: #7d8898;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+}
+
+.story-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.story-row-end {
+  align-items: flex-end;
+}
+
+.story-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #dfe6f0;
+}
+
+.story-address code {
+  color: #a5f3fc;
+  font-size: 12px;
+}
+
+.story-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #dfe6f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.story-lockup .brand-word span {
+  color: #22d3ee;
+}
+
+.story-note {
+  max-width: 520px;
+  color: #96a3b8;
+  font-size: 13px;
+}
+
+.story-note p {
+  margin: 0 0 14px;
+}
+
+/* The pagination dock is sticky; give it room inside Storybook's canvas. */
+.story-stage .pagination-dock {
+  position: static;
+  margin-top: 24px;
+}

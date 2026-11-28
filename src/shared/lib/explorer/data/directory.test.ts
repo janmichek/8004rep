@@ -154,4 +154,18 @@ describe('loadAgentWindow', () => {
     await loadAgentWindow(source, { minRows: 1, maxSteps: 5 });
     expect(calls).toBe(1);
   });
+
+  it('takes the whole owner window from a subgraph in one request', async () => {
+    const requests: { page: number; pageSize: number }[] = [];
+    const source = {
+      kind: 'subgraph',
+      listAgents: async ({ page, pageSize }: { page: number; pageSize: number }) => {
+        requests.push({ page, pageSize });
+
+        return { items: [agent(1, A)], hasMore: false };
+      },
+    } as unknown as DataSource;
+    await loadAgentWindow(source, { minRows: 300, maxSteps: 6 });
+    expect(requests).toEqual([{ page: 0, pageSize: 300 }]);
+  });
 });

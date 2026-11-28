@@ -196,6 +196,8 @@ export function createRpcSource(
   let knownCount = storedCount(countKey);
   // Owner pages re-read the same set while paging; one scan serves every page.
   const ownedBy = new Map<string, Promise<bigint[]>>();
+  // A feed page repeats agents from earlier pages; their owner and wallet are immutable enough.
+  const agentMeta = new Map<string, Promise<{ owner: Address | null; wallet: Address | null }>>();
 
   async function exists(tokenId: bigint): Promise<boolean> {
     return (
@@ -253,6 +255,34 @@ export function createRpcSource(
       })();
       pending.catch(() => ownedBy.delete(key));
       ownedBy.set(key, pending);
+    }
+    return pending;
+  }
+
+  /**
+   * Owner and agent wallet of a rated agent, cached for the session. A feed
+   * walks several pages, so the same agent is asked for again and again.
+   */
+  function agentMetaOf(id: string): Promise<{ owner: Address | null; wallet: Address | null }> {
+    let pending = agentMeta.get(id);
+    if (!pending) {
+      pending = (async () => {
+        const [owner, wallet] = await Promise.all([
+          orNull(
+            client.readContract({ ...identity, functionName: 'ownerOf', args: [BigInt(id)] })
+          ).catch(() => null),
+          orNull(
+            client.readContract({
+              ...identity,
+              functionName: 'getAgentWallet',
+              args: [BigInt(id)],
+            })
+          ).catch(() => null),
+        ]);
+        return { owner, wallet };
+      })();
+      pending.catch(() => agentMeta.delete(id));
+      agentMeta.set(id, pending);
     }
     return pending;
   }
@@ -385,23 +415,7 @@ export function createRpcSource(
       // can drop self-reviews, matching the agent page. These are optional
       // metadata: one failed lookup must not lose the scanned feed page.
       const ids = [...new Set(page.items.map((r) => r.tokenId.toString()))];
-      const metas = await Promise.all(
-        ids.map(async (id) => {
-          const [owner, wallet] = await Promise.all([
-            orNull(
-              client.readContract({ ...identity, functionName: 'ownerOf', args: [BigInt(id)] })
-            ).catch(() => null),
-            orNull(
-              client.readContract({
-                ...identity,
-                functionName: 'getAgentWallet',
-                args: [BigInt(id)],
-              })
-            ).catch(() => null),
-          ]);
-          return [id, { owner, wallet }] as const;
-        })
-      );
+      const metas = await Promise.all(ids.map(async (id) => [id, await agentMetaOf(id)] as const));
       const byId = new Map(metas);
       const items: FeedbackEvent[] = page.items.map((row) => {
         const meta = byId.get(row.tokenId.toString());

@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
 import { hashText, nextHash, pickColor } from './hash';
 
+/** Deep ocean grounds with signal-cyan blobs; matches the app's blue/cyan marks. */
+const BG_PALETTE = ['#062a44', '#083b5c', '#0a4a6b', '#0b3654', '#123a63'] as const;
+
 const PALETTE = [
-  '#c45c26',
-  '#b0892e',
-  '#6b7c3a',
-  '#3d6b6b',
-  '#8b4a5c',
-  '#5c4a3a',
-  '#2f4a6b',
-  '#a05a3c',
+  '#22d3ee',
+  '#38bdf8',
+  '#0ea5e9',
+  '#60a5fa',
+  '#2dd4bf',
+  '#7dd3fc',
+  '#2563eb',
+  '#a5f3fc',
 ] as const;
 
 type Props = {
@@ -34,7 +37,7 @@ type IdenticonArt = {
 
 function buildArt(address: string): IdenticonArt {
   let state = hashText(`addr:${address.trim().toLowerCase()}`) || 1;
-  const bgPick = pickColor(PALETTE, state);
+  const bgPick = pickColor(BG_PALETTE, state);
 
   state = bgPick.state;
 

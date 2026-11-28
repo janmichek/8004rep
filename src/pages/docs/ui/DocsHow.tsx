@@ -1,13 +1,14 @@
+import { DocsSectionHead } from './DocsSectionHead';
 import { DocsSybil } from './DocsSybil';
 
 export function DocsHow() {
   return (
     <section id="how" className="docs-section">
-      <h2>How it works</h2>
-      <p className="docs-section-intro">
-        Three passes turn raw registry rows into a number you can defend: collect, classify, then
-        show every step.
-      </p>
+      <DocsSectionHead
+        id="how"
+        title="How it works"
+        intro="Three passes turn raw registry rows into a number you can defend: collect, classify, then show every step."
+      />
       <ol className="docs-steps">
         <li>
           <b>Read the registries.</b>

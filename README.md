@@ -39,6 +39,17 @@ still starts: primary routes answer 503 instead of proxying 8004scan.
 | Starred | `/starred`          | Pinned agents, owners and reviewers with owned scores               |
 | Docs    | `/docs`             | Formula, API, calibration, limits and glossary                      |
 
+The header also carries the chain scope, mainnet/testnet switch, wallet connection and the starred
+list. Connecting a wallet only unlocks stars and links to the address-readable owner/reviewer pages;
+it never signs a transaction.
+
+## Networks
+
+[`shared/chains.ts`](shared/chains.ts) mirrors 8004scan's EVM catalog: 29 mainnets and 6 testnets,
+each with a real chain logo in `public/chains/`, RPC endpoints and a contract-deployment start block.
+The indexer reads every EVM mainnet unless `INDEXER_CHAINS` limits it. Solana is outside the EVM
+indexer and is intentionally absent from the picker.
+
 ## API
 
 The contract is [`shared/schemas.ts`](shared/schemas.ts). Change the Zod schema, run
@@ -95,6 +106,12 @@ live in `shared/`.
 Tests are colocated (`*.test.ts(x)`); stories live in `stories/`; Playwright specs live next to
 their page. Coverage floors only move up.
 
+The interface is React 19 with TanStack Router/Query. There is no external UI kit: `shared/ui`
+primitives and the token/component system in
+[`src/shared/lib/explorer/classic.css`](src/shared/lib/explorer/classic.css) are the design system,
+with lucide icons and locally served chain marks. Storybook covers the primitives
+(`bun run storybook`).
+
 ## Scripts
 
 ```sh
@@ -106,6 +123,7 @@ bun run test:coverage    # vitest with floors
 bun run test:e2e         # playwright
 bun run test:mutate      # stryker on the maintained core (rep-1.0, indexer, db)
 bun run coverage:ratchet # raise floors to measured coverage
+bun run storybook        # Storybook on :6006
 bun run db:migrate       # PostgreSQL migrations
 bun run indexer          # event indexer, metadata worker and scorer
 ```

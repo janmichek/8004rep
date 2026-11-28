@@ -6,6 +6,7 @@ import {
   METRIC_GROUPS,
 } from '../../../shared/lib/explorer';
 import { UNIT_WINDOW_DAYS } from '../../../shared/lib/explorer';
+import { DOCS_SECTIONS } from './docsSections';
 
 const networkCount = CHAINS.length;
 const termCount = GLOSSARY_GROUPS.reduce((total, group) => total + group.entries.length, 0);
@@ -26,8 +27,8 @@ export function DocsHero() {
       <p className="docs-lead">
         Every agent on a supported network has an identity and a reputation registry. This app reads
         both, then turns the raw feedback rows into a score you can inspect, argue with and
-        recompute. No wallet, no account, no backend: the numbers are calculated in your browser
-        from on-chain data and public subgraphs.
+        recompute. Connecting a wallet is optional: it only personalises your owner pages and saved
+        stars. The score never leaves the published spec.
       </p>
       <dl className="docs-stats">
         <div>
@@ -60,15 +61,12 @@ export function DocsHero() {
         </div>
       </dl>
       <nav className="docs-jump" aria-label="Start here">
-        <a href="#entities">Entities</a>
-        <a href="#vocabulary">Vocabulary</a>
-        <a href="#how">How it works</a>
-        <a href="#sybil">Sybil checks</a>
-        <a href="#rules">Rules</a>
-        <a href="#metrics">Metric guide</a>
-        <a href="#examples">Examples</a>
-        <a href="#calibration">Calibration</a>
-        <a href="#limits">Limits</a>
+        {DOCS_SECTIONS.map((section) => (
+          <a key={section.id} href={`#${section.id}`}>
+            <span className="docs-jump-num">{section.number}</span>
+            {section.label}
+          </a>
+        ))}
         <Link to="/agents/$slug" params={{ slug: defaultSlug }}>
           Browse agents
         </Link>

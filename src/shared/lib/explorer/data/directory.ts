@@ -5,6 +5,8 @@ import type { AgentSummary, DataSource, FeedbackEvent } from './types';
 
 /** Agents per request when walking the registry for owners. */
 const AGENT_PAGE_SIZE = 100;
+/** A subgraph can return the whole owner window in one request; RPC reads stay small. */
+const SUBGRAPH_PAGE_SIZE = 300;
 
 export type OwnerEntry = {
   owner: Address;
@@ -95,9 +97,10 @@ export async function loadAgentWindow(
   source: DataSource,
   { minRows = 300, maxSteps = 6 }: { minRows?: number; maxSteps?: number } = {}
 ): Promise<AgentSummary[]> {
+  const pageSize = source.kind === 'subgraph' ? SUBGRAPH_PAGE_SIZE : AGENT_PAGE_SIZE;
   const items: AgentSummary[] = [];
   for (let page = 0; page < maxSteps; page++) {
-    const result = await source.listAgents({ page, pageSize: AGENT_PAGE_SIZE });
+    const result = await source.listAgents({ page, pageSize });
     items.push(...result.items);
     if (!result.hasMore || items.length >= minRows) break;
   }

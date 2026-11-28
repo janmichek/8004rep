@@ -7,7 +7,7 @@ import {
   shortAddress,
   type OwnerEntry,
 } from '../../../shared/lib/explorer';
-import { AddressIdenticon } from '../../../shared/ui';
+import { AddressIdenticon, OwnerScaleChip } from '../../../shared/ui';
 import { OwnerLatestCell } from './OwnerLatestCell';
 import { OwnerNetworksCell } from './OwnerNetworksCell';
 
@@ -52,13 +52,7 @@ export function OwnerRow({ owner, slug, showNetworks }: Props) {
         </span>
       </td>
       <td className="num">{owner.agents}</td>
-      <td>
-        {scale ? (
-          <span className={`chip ${scale.level === 'warn' ? 'warn' : ''}`} title={scale.rule}>
-            {scale.label}
-          </span>
-        ) : null}
-      </td>
+      <td>{scale ? <OwnerScaleChip scale={scale} /> : null}</td>
       {showNetworks ? <OwnerNetworksCell chainIds={owner.chainIds} /> : null}
       <OwnerLatestCell latest={owner.latest} slug={targetSlug} showNetworks={showNetworks} />
     </tr>

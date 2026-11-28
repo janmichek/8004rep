@@ -3,6 +3,7 @@ export type AgentsSearchParams = {
   chain?: number;
   rated?: true;
   page?: number;
+  pageSize?: number;
   sort?: 'registered' | 'score' | 'feedback';
   order?: 'asc' | 'desc';
 };
@@ -12,6 +13,7 @@ export function buildAgentsSearch(args: {
   chain: number | undefined;
   rated: boolean;
   page: number;
+  pageSize?: number | undefined;
   sort?: 'registered' | 'score' | 'feedback' | null | undefined;
   order?: 'asc' | 'desc' | undefined;
 }): AgentsSearchParams {
@@ -31,6 +33,8 @@ export function buildAgentsSearch(args: {
   }
 
   if (args.page > 0) out.page = args.page + 1;
+
+  if (args.pageSize !== undefined && args.pageSize !== 25) out.pageSize = args.pageSize;
 
   return out;
 }

@@ -1,12 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { hashText } from './hash';
-
-type Glyph = 'arbitrum' | 'ethereum' | 'base' | 'mantle' | 'link';
-
-type Mark = {
-  color: string;
-  glyph: Glyph;
-};
 
 type Props = {
   chainId?: number | undefined;
@@ -14,56 +7,133 @@ type Props = {
   size?: number | undefined;
 };
 
-const ETH: Mark = { color: '#627eea', glyph: 'ethereum' };
-
-const KNOWN: Array<{ ids: number[]; needle: string; mark: Mark }> = [
-  { ids: [42161, 421614], needle: 'arbitrum', mark: { color: '#28a0f0', glyph: 'arbitrum' } },
-  { ids: [1, 11155111], needle: 'ethereum', mark: ETH },
-  { ids: [8453, 84532], needle: 'base', mark: { color: '#0052ff', glyph: 'base' } },
-  { ids: [5000, 5003], needle: 'mantle', mark: { color: '#0e9f6e', glyph: 'mantle' } },
-];
-
-const GLYPHS: Record<Glyph, ReactNode> = {
-  arbitrum: <path d="M8 2.6 13.4 13H10.8L8 7.2 5.2 13H2.6Z" fill="#fff" />,
-  ethereum: <path d="M8 1.8 12.6 8 8 10.8 3.4 8Zm0 10.2 4.6-2.8L8 14.2 3.4 9.2Z" fill="#fff" />,
-  base: <path d="M4.2 6.8h7.6a1.2 1.2 0 0 1 0 2.4H4.2a1.2 1.2 0 0 1 0-2.4Z" fill="#fff" />,
-  mantle: <path d="M3.4 12.4V3.6l4.6 5.6 4.6-5.6v8.8h-2.3V7.7L8 10.7 5.7 7.7v4.7Z" fill="#fff" />,
-  link: (
-    <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6">
-      <path d="M6.2 9.8 9.8 6.2" />
-      <path d="M7.4 5.2 8.6 4a2.4 2.4 0 0 1 3.4 3.4l-1.2 1.2" />
-      <path d="M8.6 10.8 7.4 12a2.4 2.4 0 0 1-3.4-3.4l1.2-1.2" />
-    </g>
-  ),
+type Mark = {
+  file: string;
+  label: string;
 };
 
-function resolveMark(chainId: number | undefined, name: string | undefined): Mark {
-  const lower = (name ?? '').toLowerCase();
+/**
+ * Officially supplied chain logos, served from /chains. Testnets reuse the
+ * parent logo; the testnet context is carried by the surrounding label.
+ */
+const LOGO_ROWS = [
+  [1, 'ethereum.svg', 'Ethereum'],
+  [10, 'optimism.svg', 'Optimism'],
+  [42, 'lukso.svg', 'LUKSO'],
+  [56, 'bsc.svg', 'BSC'],
+  [100, 'gnosis.svg', 'Gnosis'],
+  [137, 'polygon.svg', 'Polygon'],
+  [143, 'monad.svg', 'Monad'],
+  [196, 'xlayer.svg', 'X Layer'],
+  [360, 'shape.svg', 'Shape'],
+  [1088, 'metis.svg', 'Metis'],
+  [1776, 'injective.svg', 'Injective'],
+  [1868, 'soneium.webp', 'Soneium'],
+  [2345, 'goat.svg', 'GOAT'],
+  [4217, 'tempo.svg', 'Tempo'],
+  [4326, 'megaeth.svg', 'MegaETH'],
+  [4663, 'robinhood.jpg', 'Robinhood Chain'],
+  [5000, 'mantle.svg', 'Mantle'],
+  [5042, 'arc.png', 'Arc'],
+  [8453, 'base.svg', 'Base'],
+  [9745, 'plasma.svg', 'Plasma'],
+  [10088, 'gate-layer.png', 'Gate Layer'],
+  [42161, 'arbitrum.svg', 'Arbitrum'],
+  [42220, 'celo.svg', 'Celo'],
+  [43114, 'avalanche.svg', 'Avalanche'],
+  [45056, 'billions.svg', 'Billions'],
+  [59144, 'linea.svg', 'Linea'],
+  [167000, 'taiko.svg', 'Taiko'],
+  [534352, 'scroll.svg', 'Scroll'],
+  [1187947933, 'skale.svg', 'SKALE Base'],
+  // Testnets
+  [11155111, 'ethereum.svg', 'Ethereum Sepolia'],
+  [84532, 'base.svg', 'Base Sepolia'],
+  [421614, 'arbitrum.svg', 'Arbitrum Sepolia'],
+  [80002, 'polygon.svg', 'Polygon Amoy'],
+  [10143, 'monad.svg', 'Monad Testnet'],
+  [5003, 'mantle.svg', 'Mantle Sepolia'],
+] satisfies ReadonlyArray<readonly [number, string, string]>;
 
-  for (const entry of KNOWN) {
-    const idHit = chainId !== undefined && entry.ids.includes(chainId);
-    const nameHit = lower.includes(entry.needle);
+const LOGOS = new Map<number, Mark>(
+  LOGO_ROWS.map(([chainId, file, label]) => [chainId, { file, label }])
+);
 
-    if (idHit || nameHit) return entry.mark;
+const NAMED: Array<{ needle: string; file: string }> = [
+  { needle: 'ethereum', file: 'ethereum.svg' },
+  { needle: 'optimism', file: 'optimism.svg' },
+  { needle: 'arbitrum', file: 'arbitrum.svg' },
+  { needle: 'polygon', file: 'polygon.svg' },
+  { needle: 'base', file: 'base.svg' },
+  { needle: 'bsc', file: 'bsc.svg' },
+  { needle: 'monad', file: 'monad.svg' },
+  { needle: 'celo', file: 'celo.svg' },
+  { needle: 'gnosis', file: 'gnosis.svg' },
+  { needle: 'linea', file: 'linea.svg' },
+  { needle: 'scroll', file: 'scroll.svg' },
+  { needle: 'mantle', file: 'mantle.svg' },
+  { needle: 'avalanche', file: 'avalanche.svg' },
+  { needle: 'taiko', file: 'taiko.svg' },
+  { needle: 'metis', file: 'metis.svg' },
+  { needle: 'soneium', file: 'soneium.webp' },
+  { needle: 'shape', file: 'shape.svg' },
+  { needle: 'injective', file: 'injective.svg' },
+  { needle: 'tempo', file: 'tempo.svg' },
+  { needle: 'lukso', file: 'lukso.svg' },
+  { needle: 'goat', file: 'goat.svg' },
+  { needle: 'megaeth', file: 'megaeth.svg' },
+  { needle: 'robinhood', file: 'robinhood.jpg' },
+  { needle: 'arc', file: 'arc.png' },
+  { needle: 'plasma', file: 'plasma.svg' },
+  { needle: 'gate', file: 'gate-layer.png' },
+  { needle: 'billions', file: 'billions.svg' },
+  { needle: 'skale', file: 'skale.svg' },
+  { needle: 'xlayer', file: 'xlayer.svg' },
+];
+
+function resolveLogo(chainId: number | undefined, name: string | undefined): string | undefined {
+  if (chainId !== undefined) {
+    const known = LOGOS.get(chainId);
+
+    if (known) return known.file;
   }
 
-  if (lower.includes('sepolia')) return ETH;
+  const lower = (name ?? '').toLowerCase();
 
-  const hue = ((chainId ?? hashText(name || 'chain')) * 47) % 360;
+  for (const entry of NAMED) {
+    if (lower.includes(entry.needle)) return entry.file;
+  }
 
-  return { color: `hsl(${hue} 65% 52%)`, glyph: 'link' };
+  return undefined;
 }
 
 export function ChainIcon({ chainId, name, size = 16 }: Props) {
-  const mark = useMemo(() => resolveMark(chainId, name), [chainId, name]);
+  const file = useMemo(() => resolveLogo(chainId, name), [chainId, name]);
+  const known = chainId === undefined ? undefined : LOGOS.get(chainId);
+  const label = known?.label ?? name ?? 'Chain';
+  const hue = ((chainId ?? hashText(name || 'chain')) * 47) % 360;
+
+  if (!file) {
+    return (
+      <span
+        className="chain-icon chain-icon-fallback"
+        style={{ width: size, height: size, background: `hsl(${hue} 62% 42%)` }}
+        aria-hidden="true"
+        title={label}
+      >
+        {label.trim().charAt(0).toUpperCase() || '?'}
+      </span>
+    );
+  }
 
   return (
     <span
       className="chain-icon"
-      style={{ width: size, height: size, background: mark.color }}
+      style={{ width: size, height: size }}
       aria-hidden="true"
+      title={label}
     >
-      <svg viewBox="0 0 16 16">{GLYPHS[mark.glyph]}</svg>
+      <img src={`/chains/${file}`} alt="" loading="lazy" decoding="async" />
     </span>
   );
 }
