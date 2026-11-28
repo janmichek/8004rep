@@ -4,18 +4,24 @@ import { reputationSpecSchema, type AgentPage, type ReputationSpec } from '../sh
 import type { TtlCache } from './cache';
 import { createAgentStore, type AgentStore } from './db/agentStore';
 import { createSql, type Sql } from './db/client';
+import { createFeedbackStore, type FeedbackStore } from './db/feedbackStore';
 import { createNetworkStore, type NetworkStore } from './db/networkStore';
+import { createOwnerStore, type OwnerStore } from './db/ownerStore';
 import { relayResponse as defaultRelayResponse } from './fetchJson';
 import { probeUrl as defaultProbeUrl, type ProbeResult } from './probe';
 import { createAgentsRoutes } from './routes/agents';
+import { createFeedbackRoutes } from './routes/feedbacks';
 import { createNetworksRoutes } from './routes/networks';
+import { createOwnerRoutes } from './routes/owners';
 import { createProbeRoutes } from './routes/probe';
 import { createRelayRoutes, type RelayResponse } from './routes/relay';
 import { createReputationRoutes } from './routes/reputation';
 
 export type AppOptions = {
   agentStore?: AgentStore;
+  feedbackStore?: FeedbackStore;
   networkStore?: NetworkStore;
+  ownerStore?: OwnerStore;
   reputationSpec?: ReputationSpec;
   relayResponse?: RelayResponse;
   probe?: (raw: string) => Promise<ProbeResult>;
@@ -44,6 +50,14 @@ function unavailableAgents(): AgentStore {
   };
 }
 
+function unavailableFeedbacks(): FeedbackStore {
+  return {
+    async listFeedback() {
+      throw new Error(UNAVAILABLE);
+    },
+  };
+}
+
 function unavailableNetworks(): NetworkStore {
   return {
     async listNetworks() {
@@ -55,12 +69,35 @@ function unavailableNetworks(): NetworkStore {
   };
 }
 
-function defaultStores(): { agentStore: AgentStore; networkStore: NetworkStore } {
+function unavailableOwners(): OwnerStore {
+  return {
+    async listOwners() {
+      throw new Error(UNAVAILABLE);
+    },
+  };
+}
+
+function defaultStores(): {
+  agentStore: AgentStore;
+  feedbackStore: FeedbackStore;
+  networkStore: NetworkStore;
+  ownerStore: OwnerStore;
+} {
   const db = openDatabase();
 
   return db
-    ? { agentStore: createAgentStore(db), networkStore: createNetworkStore(db) }
-    : { agentStore: unavailableAgents(), networkStore: unavailableNetworks() };
+    ? {
+        agentStore: createAgentStore(db),
+        feedbackStore: createFeedbackStore(db),
+        networkStore: createNetworkStore(db),
+        ownerStore: createOwnerStore(db),
+      }
+    : {
+        agentStore: unavailableAgents(),
+        feedbackStore: unavailableFeedbacks(),
+        networkStore: unavailableNetworks(),
+        ownerStore: unavailableOwners(),
+      };
 }
 
 /**
@@ -71,10 +108,14 @@ export function createApp(options: AppOptions = {}): Hono {
   const app = new Hono();
   const stores = defaultStores();
   const agentStore = options.agentStore ?? stores.agentStore;
+  const feedbackStore = options.feedbackStore ?? stores.feedbackStore;
   const networkStore = options.networkStore ?? stores.networkStore;
+  const ownerStore = options.ownerStore ?? stores.ownerStore;
 
   app.route('/api', createAgentsRoutes(agentStore, options.agentCache));
+  app.route('/api', createFeedbackRoutes(feedbackStore));
   app.route('/api', createNetworksRoutes(networkStore));
+  app.route('/api', createOwnerRoutes(ownerStore));
   app.route(
     '/api',
     createReputationRoutes(options.reputationSpec ?? reputationSpecSchema.parse(REP_SPEC))

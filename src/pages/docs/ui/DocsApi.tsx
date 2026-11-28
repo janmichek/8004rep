@@ -11,8 +11,17 @@ export function DocsApi() {
       <pre>
         <code>{`curl https://8004rep.example/api/reputation/spec
 curl https://8004rep.example/api/agents/8453/1
-curl https://8004rep.example/api/agents/8453/1/reputation`}</code>
+curl https://8004rep.example/api/agents/8453/1/reputation
+curl 'https://8004rep.example/api/feedbacks?env=mainnet&pageSize=100'
+curl 'https://8004rep.example/api/owners?chain=8453&window=300'`}</code>
       </pre>
+      <p>
+        <code>GET /api/agents</code>, <code>GET /api/feedbacks</code> and{' '}
+        <code>GET /api/owners</code> back the list pages from the same index, so a list is one
+        request instead of a scan of every network. Each accepts <code>env</code> and{' '}
+        <code>chain</code>; feedback pages add <code>page</code>/<code>pageSize</code> and the owner
+        directory reads the newest <code>window</code> agents per chain.
+      </p>
       <p>
         <code>GET /api/reputation/spec</code> returns the versioned formula: prior strength
         <code>alpha0: 3</code>, neutral mean <code>mu0: 0.5</code>, the 30-day unit window, the

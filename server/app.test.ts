@@ -4,19 +4,25 @@ import {
   agentDetailResponseSchema,
   agentPageSchema,
   agentReputationResponseSchema,
+  feedbackPageSchema,
   networkSchema,
   networkStatsSchema,
+  ownerDirectorySchema,
   reputationSpecSchema,
   type AgentDetailResponse,
   type AgentPage,
   type AgentReputationResponse,
+  type FeedbackPagePayload,
   type Network,
   type NetworkStats,
+  type OwnerDirectory,
 } from '../shared/schemas';
 import { createApp } from './app';
 import { createTtlCache } from './cache';
 import type { AgentStore } from './db/agentStore';
+import type { FeedbackStore } from './db/feedbackStore';
 import type { NetworkStore } from './db/networkStore';
+import type { OwnerStore } from './db/ownerStore';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -129,6 +135,39 @@ const stats: NetworkStats = networkStatsSchema.parse({
   syncedAt: 1_764_000_000,
 });
 
+const feedback: FeedbackPagePayload = feedbackPageSchema.parse({
+  items: [
+    {
+      chainId: 8453,
+      tokenId: '42',
+      client: '0x2222222222222222222222222222222222222222',
+      index: 0,
+      value: 4,
+      tag1: 'starred',
+      revoked: false,
+      createdAt: 1_700_000_000,
+      txHash: '0xabc',
+      agentName: 'Atlas Broker',
+      agentOwner: '0x1111111111111111111111111111111111111111',
+    },
+  ],
+  hasMore: true,
+});
+
+const owners: OwnerDirectory = ownerDirectorySchema.parse({
+  items: [
+    {
+      owner: '0x1111111111111111111111111111111111111111',
+      agents: 2,
+      chainIds: [8453],
+      latest: { chainId: 8453, tokenId: '42' },
+    },
+  ],
+  total: 1,
+  scanned: 2,
+  hasMore: false,
+});
+
 function fakeAgentStore(overrides: Partial<AgentStore> = {}): AgentStore {
   return {
     async listAgents() {
@@ -156,10 +195,37 @@ function fakeNetworkStore(overrides: Partial<NetworkStore> = {}): NetworkStore {
   };
 }
 
-function testApp(stores: { agentStore?: AgentStore; networkStore?: NetworkStore } = {}) {
+function fakeFeedbackStore(overrides: Partial<FeedbackStore> = {}): FeedbackStore {
+  return {
+    async listFeedback() {
+      return feedback;
+    },
+    ...overrides,
+  };
+}
+
+function fakeOwnerStore(overrides: Partial<OwnerStore> = {}): OwnerStore {
+  return {
+    async listOwners() {
+      return owners;
+    },
+    ...overrides,
+  };
+}
+
+function testApp(
+  stores: {
+    agentStore?: AgentStore;
+    feedbackStore?: FeedbackStore;
+    networkStore?: NetworkStore;
+    ownerStore?: OwnerStore;
+  } = {}
+) {
   return createApp({
     agentStore: stores.agentStore ?? fakeAgentStore(),
+    feedbackStore: stores.feedbackStore ?? fakeFeedbackStore(),
     networkStore: stores.networkStore ?? fakeNetworkStore(),
+    ownerStore: stores.ownerStore ?? fakeOwnerStore(),
   });
 }
 
@@ -229,6 +295,87 @@ describe('GET /api/agents', () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'Agents are unavailable' });
+  });
+});
+
+describe('GET /api/feedbacks', () => {
+  test('passes the query to the store and returns the contract page', async () => {
+    const listFeedback = vi.fn<FeedbackStore['listFeedback']>(async () => feedback);
+    const app = testApp({ feedbackStore: fakeFeedbackStore({ listFeedback }) });
+
+    const response = await app.request('/api/feedbacks?env=mainnet&chain=8453&page=1&pageSize=10');
+    const body = feedbackPageSchema.parse(await response.json());
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(body.hasMore).toBe(true);
+    expect(listFeedback).toHaveBeenCalledWith({
+      env: 'mainnet',
+      chain: 8453,
+      page: 1,
+      pageSize: 10,
+    });
+  });
+
+  test('rejects invalid paging before calling the store', async () => {
+    const listFeedback = vi.fn<FeedbackStore['listFeedback']>(async () => feedback);
+    const app = testApp({ feedbackStore: fakeFeedbackStore({ listFeedback }) });
+
+    expect((await app.request('/api/feedbacks?pageSize=500')).status).toBe(400);
+    expect(listFeedback).not.toHaveBeenCalled();
+  });
+
+  test('maps a store failure to 503', async () => {
+    const app = testApp({
+      feedbackStore: fakeFeedbackStore({
+        async listFeedback() {
+          throw new Error('db down');
+        },
+      }),
+    });
+
+    const response = await app.request('/api/feedbacks');
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'Feedback is unavailable' });
+  });
+});
+
+describe('GET /api/owners', () => {
+  test('passes the query to the store and returns the directory', async () => {
+    const listOwners = vi.fn<OwnerStore['listOwners']>(async () => owners);
+    const app = testApp({ ownerStore: fakeOwnerStore({ listOwners }) });
+
+    const response = await app.request('/api/owners?env=mainnet&chain=8453&window=100');
+    const body = ownerDirectorySchema.parse(await response.json());
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(body.total).toBe(1);
+    expect(listOwners).toHaveBeenCalledWith({ env: 'mainnet', chain: 8453, window: 100 });
+  });
+
+  test('rejects an invalid window before calling the store', async () => {
+    const listOwners = vi.fn<OwnerStore['listOwners']>(async () => owners);
+    const app = testApp({ ownerStore: fakeOwnerStore({ listOwners }) });
+
+    expect((await app.request('/api/owners?window=0')).status).toBe(400);
+    expect(listOwners).not.toHaveBeenCalled();
+  });
+
+  test('maps a store failure to 503', async () => {
+    const app = testApp({
+      ownerStore: fakeOwnerStore({
+        async listOwners() {
+          throw new Error('db down');
+        },
+      }),
+    });
+
+    const response = await app.request('/api/owners');
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'Owners are unavailable' });
   });
 });
 
@@ -382,8 +529,10 @@ describe('without a database', () => {
       expect((await app.request('/api/agents')).status).toBe(503);
       expect((await app.request('/api/agents/8453/42')).status).toBe(503);
       expect((await app.request('/api/agents/8453/42/reputation')).status).toBe(503);
+      expect((await app.request('/api/feedbacks')).status).toBe(503);
       expect((await app.request('/api/networks')).status).toBe(503);
       expect((await app.request('/api/networks/8453/stats')).status).toBe(503);
+      expect((await app.request('/api/owners')).status).toBe(503);
     } finally {
       if (previous !== undefined) process.env['DATABASE_URL'] = previous;
     }

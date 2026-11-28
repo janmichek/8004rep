@@ -5,8 +5,10 @@ import {
   fetchAgentDetail,
   fetchAgentReputation,
   fetchAgents,
+  fetchFeedbacks,
   fetchNetworks,
   fetchNetworkStats,
+  fetchOwners,
   fetchReputationSpec,
 } from './client';
 
@@ -18,6 +20,8 @@ const agent = {
   chainId: 8453,
   tokenId: '42',
   name: 'Atlas Broker',
+  description: 'A test agent',
+  imageUrl: 'https://example.com/atlas.png',
   owner: '0x1111111111111111111111111111111111111111',
   protocols: ['MCP'],
   x402: false,
@@ -242,4 +246,122 @@ test('fetchReputationSpec reads the published spec', async () => {
   );
 
   await expect(fetchReputationSpec()).resolves.toEqual(spec);
+});
+
+test('fetchFeedbacks forwards paging and maps the row for the explorer', async () => {
+  const row = {
+    chainId: 8453,
+    tokenId: '42',
+    client: '0x2222222222222222222222222222222222222222',
+    index: 0,
+    value: 4,
+    tag1: 'starred',
+    tag2: 'quality',
+    endpoint: 'https://endpoint.example',
+    feedbackURI: 'ipfs://feedback.json',
+    revoked: false,
+    createdAt: 1_700_000_000,
+    txHash: '0xabc',
+    agentName: 'Atlas',
+    agentOwner: '0x1111111111111111111111111111111111111111',
+    agentWallet: '0x3333333333333333333333333333333333333333',
+  };
+
+  const fetchMock = vi.fn(async (request: Request) => {
+    const url = new URL(request.url);
+
+    expect(url.pathname).toBe('/api/feedbacks');
+    expect(url.searchParams.get('env')).toBe('mainnet');
+    expect(url.searchParams.get('chain')).toBe('8453');
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('pageSize')).toBe('10');
+
+    return Response.json({ items: [row], hasMore: true });
+  });
+
+  vi.stubGlobal('fetch', fetchMock);
+
+  const result = await fetchFeedbacks({
+    env: 'mainnet',
+    chain: 8453,
+    page: 1,
+    pageSize: 10,
+  });
+
+  expect(result.hasMore).toBe(true);
+  expect(result.items[0]).toEqual({
+    chainId: row.chainId,
+    tokenId: 42n,
+    client: row.client,
+    index: row.index,
+    value: row.value,
+    tag1: row.tag1,
+    tag2: row.tag2,
+    endpoint: row.endpoint,
+    feedbackURI: row.feedbackURI,
+    revoked: row.revoked,
+    createdAt: row.createdAt,
+    agentName: row.agentName,
+    agentOwner: row.agentOwner,
+    agentWallet: row.agentWallet,
+  });
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+test('fetchFeedbacks throws when the response is not ok', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 503 }))
+  );
+
+  await expect(fetchFeedbacks()).rejects.toThrow('Request failed: 503');
+});
+
+test('fetchOwners forwards the window and maps token ids to bigints', async () => {
+  const directory = {
+    items: [
+      {
+        owner: '0x1111111111111111111111111111111111111111',
+        agents: 2,
+        chainIds: [8453, 1],
+        latest: { chainId: 8453, tokenId: '9' },
+      },
+    ],
+    total: 1,
+    scanned: 2,
+    hasMore: false,
+  };
+
+  const fetchMock = vi.fn(async (request: Request) => {
+    const url = new URL(request.url);
+
+    expect(url.pathname).toBe('/api/owners');
+    expect(url.searchParams.get('env')).toBe('mainnet');
+    expect(url.searchParams.get('chain')).toBe('8453');
+    expect(url.searchParams.get('window')).toBe('100');
+
+    return Response.json(directory);
+  });
+
+  vi.stubGlobal('fetch', fetchMock);
+
+  const result = await fetchOwners({ env: 'mainnet', chain: 8453, window: 100 });
+
+  expect(result.items[0]).toMatchObject({
+    owner: directory.items[0]?.owner,
+    agents: 2,
+    chainIds: [8453, 1],
+    latest: { chainId: 8453, tokenId: 9n },
+  });
+  expect(result).toMatchObject({ total: 1, scanned: 2, hasMore: false });
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+test('fetchOwners throws when the response is not ok', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 502 }))
+  );
+
+  await expect(fetchOwners()).rejects.toThrow('Request failed: 502');
 });

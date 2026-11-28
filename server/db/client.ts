@@ -1,7 +1,14 @@
 import postgres from 'postgres';
 
 /** Values the stores bind; everything else is serialized to JSON text first. */
-export type QueryParam = string | number | bigint | boolean | null | readonly string[];
+export type QueryParam =
+  | string
+  | number
+  | bigint
+  | boolean
+  | null
+  | readonly string[]
+  | readonly number[];
 
 /** The narrow database surface the stores depend on; fakes implement exactly this. */
 export type Sql = {

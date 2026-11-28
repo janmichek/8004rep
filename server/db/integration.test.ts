@@ -1,9 +1,12 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { CHAIN_CATALOG } from '../../shared/chains';
 import { createAgentStore } from './agentStore';
 import { createSql } from './client';
+import { createFeedbackStore } from './feedbackStore';
 import { createIndexerStore } from './indexerStore';
 import { migrateFromDisk } from './migrations';
 import { createNetworkStore } from './networkStore';
+import { createOwnerStore } from './ownerStore';
 import { createScorerStore } from './scorerStore';
 import { runScorer } from '../indexer/scorer';
 
@@ -90,6 +93,23 @@ integration('PostgreSQL integration', () => {
     expect(reputation?.contentHash).toHaveLength(64);
     expect(reputation?.report.counts.rating).toBe(1);
 
+    const feed = await createFeedbackStore(db).listFeedback({ chain: 8453 });
+    expect(feed.items[0]).toMatchObject({
+      chainId: 8453,
+      tokenId: '7',
+      client: CLIENT,
+      tag1: 'starred',
+      agentOwner: OWNER,
+    });
+
+    const owners = await createOwnerStore(db).listOwners({ chain: 8453 });
+    expect(owners).toMatchObject({
+      total: 1,
+      scanned: 1,
+      items: [{ owner: OWNER, agents: 1, chainIds: [8453] }],
+    });
+    expect(owners.items[0]?.latest.tokenId).toBe('7');
+
     await indexer.unwind(8453, 99n, {
       chainId: 8453,
       block: 99n,
@@ -108,7 +128,7 @@ integration('PostgreSQL integration', () => {
     const networks = await createNetworkStore(db).listNetworks();
     const stats = await createNetworkStore(db).getNetworkStats(8453);
 
-    expect(networks).toHaveLength(13);
+    expect(networks).toHaveLength(CHAIN_CATALOG.length);
     expect(stats?.chainId).toBe(8453);
   });
 });
