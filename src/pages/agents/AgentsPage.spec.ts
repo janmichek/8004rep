@@ -28,9 +28,12 @@ const sepoliaNetwork = {
   color: 'gray',
   chainId: 11_155_111,
   testnet: true,
-  lastIndexedBlock: null,
-  syncStatus: 'idle',
-  syncedAt: null,
+  lastIndexedBlock: 10_000,
+  syncStatus: 'ok',
+  syncedAt: 2_000_000_000,
+  headBlock: 10_100,
+  lagBlocks: 100,
+  indexed: true,
 };
 
 const listPage = {

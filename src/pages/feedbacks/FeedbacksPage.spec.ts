@@ -13,5 +13,7 @@ test('shows a chain failure instead of an empty indexed feed', async ({ page }) 
 
   await page.goto('/feedbacks/all');
 
-  await expect(page.getByText(/Could not load feedback/)).toBeVisible();
+  // The index is down, so the page walks every chain. Viem retries each
+  // aborted RPC call, and the failure notice appears only after that walk.
+  await expect(page.getByText(/Could not load feedback/)).toBeVisible({ timeout: 20_000 });
 });
