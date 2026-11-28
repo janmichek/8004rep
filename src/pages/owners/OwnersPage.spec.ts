@@ -13,5 +13,7 @@ test('shows a chain failure instead of an empty indexed directory', async ({ pag
 
   await page.goto('/owners/all');
 
-  await expect(page.getByText(/Could not load agents/)).toBeVisible();
+  // Every chain of the scope is walked in waves of 8, and viem retries each
+  // aborted RPC call, so the page needs longer than the 5s default to fail.
+  await expect(page.getByText(/Could not load agents/)).toBeVisible({ timeout: 20_000 });
 });
