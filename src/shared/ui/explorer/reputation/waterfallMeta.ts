@@ -10,10 +10,11 @@ export const STEP_DOCS = new Map<string, string>([
   ['prior', 'prior'],
 ]);
 
+/** Evidence rungs run dim → bright as the evidence gets stronger. */
 export const LADDER_COLOR: Record<LadderId, string> = {
-  bare: '#5b6472',
-  context: '#3987e5',
-  file: '#0ca30c',
+  bare: 'var(--cyan-600)',
+  context: 'var(--cyan-400)',
+  file: 'var(--cyan-300)',
 };
 
 export function barWidth(value: number | null): string {
