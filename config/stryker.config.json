@@ -2,21 +2,30 @@
   "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "vitest": {
-    "configFile": "vitest.config.ts"
+    "configFile": "config/vitest.mutate.config.ts"
   },
   "mutate": [
     "shared/reputation/**/*.ts",
     "!shared/reputation/**/*.test.ts",
+    "!shared/reputation/**/types.ts",
+    "!shared/reputation/**/*Types.ts",
+    "!shared/reputation/index.ts",
     "server/indexer/**/*.ts",
     "!server/indexer/run.ts",
     "!server/indexer/**/*.test.ts",
+    "!server/indexer/**/types.ts",
+    "!server/indexer/**/*Types.ts",
     "server/db/**/*.ts",
     "!server/db/**/*.test.ts",
-    "!server/db/migrate.ts"
+    "!server/db/migrate.ts",
+    "!server/db/**/types.ts",
+    "!server/db/**/*Types.ts"
   ],
   "ignorePatterns": [".agents", ".claude", ".cursor", ".github", "docs", "examples", "/agent"],
-  "concurrency": 4,
+  "concurrency": 8,
   "timeoutMS": 10000,
+  "incremental": true,
+  "incrementalFile": ".stryker-tmp/incremental.json",
   "thresholds": {
     "high": 75,
     "low": 60,
