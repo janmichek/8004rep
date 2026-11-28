@@ -13,7 +13,7 @@ import { AgentIdentityTab } from './AgentIdentityTab';
 import { useAgentDetail } from './useAgentDetail';
 
 export function AgentPage() {
-  const { chain, id, tokenId, agentQuery, agent, file, tagScales, waiting } = useAgentDetail();
+  const { chain, id, agentQuery, agent, file, tagScales, waiting } = useAgentDetail();
   const name = file?.name ?? `Agent #${id}`;
   const ownerAgents = useOwnerAgentCount(chain, agent?.owner);
 
