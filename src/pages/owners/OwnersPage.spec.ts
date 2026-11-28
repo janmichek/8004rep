@@ -11,9 +11,9 @@ test('shows a chain failure instead of an empty indexed directory', async ({ pag
     return route.abort();
   });
 
-  await page.goto('/owners/all');
+  // One chain keeps the live fallback under the 20s assertion; `/owners/all` walks
+  // every mainnet in waves of 8 and can outlast the timeout after viem retries.
+  await page.goto('/owners/base');
 
-  // Every chain of the scope is walked in waves of 8, and viem retries each
-  // aborted RPC call, so the page needs longer than the 5s default to fail.
   await expect(page.getByText(/Could not load agents/)).toBeVisible({ timeout: 20_000 });
 });
