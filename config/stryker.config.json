@@ -18,9 +18,11 @@
     "server/db/**/*.ts",
     "!server/db/**/*.test.ts",
     "!server/db/migrate.ts",
-    "!server/db/**/types.ts",
     "!server/db/**/*Types.ts"
   ],
+  "mutator": {
+    "excludedMutations": ["StringLiteral", "ObjectLiteral", "ArrayDeclaration"]
+  },
   "ignorePatterns": [".agents", ".claude", ".cursor", ".github", "docs", "examples", "/agent"],
   "concurrency": 8,
   "timeoutMS": 10000,

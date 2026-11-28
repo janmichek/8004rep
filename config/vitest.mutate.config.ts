@@ -1,20 +1,17 @@
 import { defineConfig } from 'vitest/config';
 import { alias, root } from './vite.paths';
 
-// Lean runner for `bun run test:mutate`: only suites that can kill mutants in the
-// Stryker mutate globs. Skips React/UI/scripts tests and the heavy DB integration suite.
+// Lean runner for `bun run test:mutate`: every server/shared unit+integration
+// suite that can kill mutants in the Stryker globs. Still skips React/UI tests
+// (those need happy-dom and cannot cover the mutate surface).
 // Standalone (not mergeConfig): Vite concatenates `test.include` arrays on merge,
-// which would reintroduce happy-dom UI suites under `environment: 'node'`.
+// which would reintroduce UI suites under `environment: 'node'`.
 export default defineConfig({
   root,
   resolve: { alias },
   test: {
-    include: [
-      'shared/reputation/**/*.test.ts',
-      'server/indexer/**/*.test.ts',
-      'server/db/**/*.test.ts',
-    ],
-    exclude: ['**/node_modules/**', 'server/db/integration.test.ts'],
+    include: ['shared/**/*.test.ts', 'server/**/*.test.ts'],
+    exclude: ['**/node_modules/**'],
     unstubGlobals: true,
     environment: 'node',
   },
