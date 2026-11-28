@@ -12,8 +12,6 @@ export function AgentsPage() {
     <>
       <AgentsHero
         chainCount={feed.envChains.length}
-        chainName={feed.selectedChain?.name}
-        total={feed.agentsQuery.data?.total}
         initialQuery={state.q}
         onSearch={(query) => state.pushQuery({ q: query, page: 0 })}
       />
