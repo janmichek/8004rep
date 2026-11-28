@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { ColumnChart } from '../../../shared/ui';
-import { COUNT_SERIES } from '../../../shared/ui';
+import { COUNT_SERIES, WEIGHT_SERIES } from '../../../shared/ui';
 import { dailyColumns, valueHistogram } from '../../../shared/lib/explorer';
 import type { FeedbackEvent } from '../../../shared/lib/explorer';
 import type { NetworkStats } from '../../../shared/lib/explorer';
 
 const VOLUME_SERIES = [
-  { key: 'clean', label: 'live', color: COUNT_SERIES[0]?.color ?? '#3987e5' },
-  { key: 'revoked', label: 'revoked', color: '#5b6472' },
+  { key: 'clean', label: 'live', color: COUNT_SERIES[0]?.color ?? 'var(--cyan-400)' },
+  { key: 'revoked', label: 'revoked', color: WEIGHT_SERIES[3]?.color ?? 'var(--cyan-600)' },
 ];
 
 export function NetworkCharts({ items, stats }: { items: FeedbackEvent[]; stats: NetworkStats }) {

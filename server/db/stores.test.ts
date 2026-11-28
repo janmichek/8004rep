@@ -206,7 +206,7 @@ describe('indexerStore', () => {
       status: 'syncing',
       error: null,
     });
-    expect(db.calls).toHaveLength(12);
+    expect(db.calls).toHaveLength(13);
     expect(db.calls[0]?.params).toEqual([8453, '900']);
   });
 });
@@ -305,6 +305,19 @@ describe('scorerStore', () => {
       createdAt: 1_700_000_100,
       txHash: RESPONSE_ROW.tx_hash,
     });
+  });
+
+  it('loads feedback for several agents in two queries', async () => {
+    const db = fakeSql((query) =>
+      query.includes('FROM feedback_responses') ? [RESPONSE_ROW] : [FEEDBACK_ROW]
+    );
+
+    const store = createScorerStore(db);
+
+    await expect(store.feedbackForAgents(8453, [])).resolves.toEqual([]);
+    const rows = await store.feedbackForAgents(8453, ['7']);
+    expect(rows[0]?.responses).toHaveLength(1);
+    expect(db.calls.some((call) => call.query.includes('token_id::text = ANY'))).toBe(true);
   });
 
   it('replaces tag scales in one transaction', async () => {

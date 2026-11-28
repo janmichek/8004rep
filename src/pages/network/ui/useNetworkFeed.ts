@@ -1,8 +1,7 @@
 /* oxlint-disable react-hooks/exhaustive-deps -- a chain change intentionally restarts the window */
 /* oxlint-disable react/exhaustive-effect-dependencies -- a chain change intentionally restarts the window */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchNetworkStats } from '../../../shared/api';
-import { errorMessage, loadFeedWindow, sourceFor, useAsync } from '../../../shared/lib/explorer';
+import { errorMessage, loadFeedWindow, sourceFor } from '../../../shared/lib/explorer';
 import type { ChainInfo, FeedWindow } from '../../../shared/lib/explorer';
 import { computeNetworkStats } from '../../../shared/lib/explorer';
 
@@ -19,18 +18,12 @@ export function useNetworkFeed(chain: ChainInfo) {
       setError(undefined);
 
       try {
-        const { source } = await sourceFor(chain);
-
-        const options: FeedOptions = {
-          minRows: 250,
-          maxSteps: 12,
-        };
+        const resolved = await sourceFor(chain);
+        const options: FeedOptions = { minRows: 250, maxSteps: 12 };
 
         if (extend && feed) options.from = feed;
 
-        const next = await loadFeedWindow(source, {}, options);
-
-        setFeed(next);
+        setFeed(await loadFeedWindow(resolved.source, {}, options));
       } catch (err) {
         setError(errorMessage(err));
       } finally {
@@ -46,8 +39,7 @@ export function useNetworkFeed(chain: ChainInfo) {
     void load(false);
   }, [chain.chainId]);
 
-  const network = useAsync(() => fetchNetworkStats(chain.chainId), [chain.chainId]);
   const stats = useMemo(() => (feed ? computeNetworkStats(feed.items) : undefined), [feed]);
 
-  return { chain, feed, stats, error, loading, load, network };
+  return { chain, feed, stats, error, loading, load };
 }

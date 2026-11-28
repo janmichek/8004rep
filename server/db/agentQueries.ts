@@ -51,7 +51,7 @@ export function listFilters(query: AgentsQuery): Where {
     params.push(query.q, query.q, `${escapeLike(query.q)}%`);
   }
 
-  if (query.ratedOnly) clauses.push('COALESCE(s.feedback_count, 0) > 0');
+  if (query.ratedOnly) clauses.push('COALESCE(s.feedback_count, a.raw_feedback_count, 0) > 0');
 
   const ids = parseIds(query.ids);
 
@@ -70,7 +70,7 @@ export function listFilters(query: AgentsQuery): Where {
 const ORDER_COLUMNS: Record<NonNullable<AgentsQuery['sort']>, string> = {
   registered: 'a.registered_at',
   score: 's.score',
-  feedback: 'COALESCE(s.feedback_count, 0)',
+  feedback: 'COALESCE(s.feedback_count, a.raw_feedback_count, 0)',
   tokenId: 'a.token_id',
 };
 

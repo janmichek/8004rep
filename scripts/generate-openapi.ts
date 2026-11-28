@@ -7,8 +7,12 @@ import {
   agentPageSchema,
   agentQueryFields,
   agentReputationResponseSchema,
+  feedbackPageSchema,
+  feedbackQueryFields,
   networkSchema,
   networkStatsSchema,
+  ownerDirectorySchema,
+  ownerQueryFields,
   reputationSpecSchema,
 } from '../shared/schemas';
 
@@ -28,9 +32,9 @@ function ok(description: string, schema: z.ZodType) {
   };
 }
 
-/** Turns the list query's Zod fields into OpenAPI parameters; the contract stays one file. */
-function queryParameters() {
-  return Object.entries(agentQueryFields).map(([name, schema]) => ({
+/** Turns a list query's Zod fields into OpenAPI parameters; the contract stays one file. */
+function queryParameters(fields: Record<string, z.ZodType>) {
+  return Object.entries(fields).map(([name, schema]) => ({
     name,
     in: 'query',
     required: false,
@@ -49,8 +53,22 @@ const document = {
     '/api/agents': {
       get: {
         operationId: 'listAgents',
-        parameters: queryParameters(),
+        parameters: queryParameters(agentQueryFields),
         responses: { 200: ok('Agents', agentPageSchema) },
+      },
+    },
+    '/api/feedbacks': {
+      get: {
+        operationId: 'listFeedbacks',
+        parameters: queryParameters(feedbackQueryFields),
+        responses: { 200: ok('Newest feedback', feedbackPageSchema) },
+      },
+    },
+    '/api/owners': {
+      get: {
+        operationId: 'listOwners',
+        parameters: queryParameters(ownerQueryFields),
+        responses: { 200: ok('Owner directory', ownerDirectorySchema) },
       },
     },
     '/api/agents/{chainId}/{tokenId}': {

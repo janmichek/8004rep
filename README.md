@@ -40,8 +40,11 @@ still starts: primary routes answer 503 instead of proxying 8004scan.
 | Docs    | `/docs`             | Formula, API, calibration, limits and glossary                      |
 
 The header also carries the chain scope, mainnet/testnet switch, wallet connection and the starred
-list. Connecting a wallet only unlocks stars and links to the address-readable owner/reviewer pages;
-it never signs a transaction.
+list. Wallet login runs through [Privy](https://privy.io) when `VITE_PRIVY_APP_ID` is set; signing
+in by email provisions an embedded wallet. Without an app id the header falls back to an injected
+EIP-1193 browser wallet. The Privy app secret is server-only and must never use a `VITE_` prefix.
+Connecting a wallet only unlocks stars and links to the address-readable owner/reviewer pages; it
+never signs a transaction.
 
 ## Networks
 
@@ -56,14 +59,16 @@ The contract is [`shared/schemas.ts`](shared/schemas.ts). Change the Zod schema,
 `bun run api:generate`, then call the API through the typed client. Never hand-edit
 `shared/openapi.json` or `src/shared/api/schema.d.ts`.
 
-| Endpoint                                         | Purpose                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `GET /api/agents`                                | `q`, `chain`, `env`, `sort`, `order`, `page`, `pageSize`, `ratedOnly`, `ids` |
-| `GET /api/agents/{chainId}/{tokenId}`            | Indexed identity, metadata, feedback and tag scales                          |
-| `GET /api/agents/{chainId}/{tokenId}/reputation` | Published `rep-1.0` report + canonical `contentHash`                         |
-| `GET /api/networks`                              | Every chain plus cursor health                                               |
-| `GET /api/networks/{chainId}/stats`              | Agents, rated agents, feedback and 30-day activity                           |
-| `GET /api/reputation/spec`                       | Versioned formula, parameters, kinds and steps                               |
+| Endpoint                                         | Purpose                                                                           |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `GET /api/agents`                                | `q`, `chain`, `env`, `sort`, `order`, `page`, `pageSize`, `ratedOnly`, `ids`      |
+| `GET /api/feedbacks`                             | Newest feedback across a chain or environment: `env`, `chain`, `page`, `pageSize` |
+| `GET /api/owners`                                | Owner directory of the newest agents: `env`, `chain`, `window`                    |
+| `GET /api/agents/{chainId}/{tokenId}`            | Indexed identity, metadata, feedback and tag scales                               |
+| `GET /api/agents/{chainId}/{tokenId}/reputation` | Published `rep-1.0` report + canonical `contentHash`                              |
+| `GET /api/networks`                              | Every chain plus cursor health                                                    |
+| `GET /api/networks/{chainId}/stats`              | Agents, rated agents, feedback and 30-day activity                                |
+| `GET /api/reputation/spec`                       | Versioned formula, parameters, kinds and steps                                    |
 
 `sort` is `registered`, `score`, `feedback` or `tokenId`; score sorting always puts unrated rows
 last. `ids` is a comma-separated `chainId:tokenId` batch for pinned rows.

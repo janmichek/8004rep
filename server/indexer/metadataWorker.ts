@@ -142,34 +142,51 @@ function retryAt(attempts: number, now: number): number {
   return now + minutes * 60;
 }
 
+const FETCH_CONCURRENCY = 10;
+
+async function fetchOne(
+  agent: PendingMetadata,
+  options: MetadataWorkerOptions,
+  fetchOptions: FetchOptions
+): Promise<boolean> {
+  try {
+    const parsed = await fetchRegistration(agent.agentUri, fetchOptions);
+
+    await options.store.saveMetadata(agent, parsed);
+
+    return true;
+  } catch (cause) {
+    await options.store.saveMetadataError(
+      agent,
+      errorMessage(cause),
+      retryAt(agent.attempts + 1, options.now)
+    );
+
+    return false;
+  }
+}
+
 /** One poll of the metadata queue; failures back off instead of blocking the queue. */
 export async function runMetadataBatch(
   options: MetadataWorkerOptions
 ): Promise<{ pending: number; saved: number; failed: number }> {
   const relay = options.relay ?? relayJson;
-  const pending = await options.store.pendingMetadata(options.limit ?? 20);
+  const pending = await options.store.pendingMetadata(options.limit ?? 100);
   let saved = 0;
   let failed = 0;
-
   const fetchOptions: FetchOptions = { relay };
 
   if (options.resolveHost) fetchOptions.resolveHost = options.resolveHost;
 
   if (options.ipfsGateways) fetchOptions.ipfsGateways = options.ipfsGateways;
 
-  for (const agent of pending) {
-    try {
-      const parsed = await fetchRegistration(agent.agentUri, fetchOptions);
+  for (let start = 0; start < pending.length; start += FETCH_CONCURRENCY) {
+    const batch = pending.slice(start, start + FETCH_CONCURRENCY);
+    const results = await Promise.all(batch.map((agent) => fetchOne(agent, options, fetchOptions)));
 
-      await options.store.saveMetadata(agent, parsed);
-      saved++;
-    } catch (cause) {
-      await options.store.saveMetadataError(
-        agent,
-        errorMessage(cause),
-        retryAt(agent.attempts + 1, options.now)
-      );
-      failed++;
+    for (const ok of results) {
+      if (ok) saved++;
+      else failed++;
     }
   }
 

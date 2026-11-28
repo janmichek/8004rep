@@ -14,6 +14,9 @@ export {
 // `bun run api:generate` turns these into shared/openapi.json and the typed client.
 const avatarColorSchema = z.enum(['gray', 'orange', 'iris', 'blue', 'teal']);
 const confidenceSchema = z.enum(['low', 'medium', 'high']);
+const addressSchema = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+const hexSchema = z.string().regex(/^0x[0-9a-fA-F]*$/);
+const tokenIdSchema = z.string().regex(/^\d+$/);
 
 const agentSchema = z.object({
   chainId: z.number().int(),
@@ -67,6 +70,66 @@ export const agentQueryFields = {
 
 export const agentsQuerySchema = z.object(agentQueryFields);
 
+/** One feedback row of the cross-agent feed. */
+const feedbackEventSchema = z.object({
+  chainId: z.number().int(),
+  tokenId: tokenIdSchema,
+  client: addressSchema,
+  index: z.number().int().min(0),
+  value: z.number(),
+  tag1: z.string().optional(),
+  tag2: z.string().optional(),
+  endpoint: z.string().optional(),
+  feedbackURI: z.string().optional(),
+  revoked: z.boolean(),
+  createdAt: z.number().int(),
+  txHash: hexSchema.optional(),
+  agentName: z.string().optional(),
+  agentOwner: addressSchema.optional(),
+  agentWallet: addressSchema.optional(),
+});
+
+export const feedbackPageSchema = z.object({
+  items: z.array(feedbackEventSchema),
+  hasMore: z.boolean(),
+});
+
+/** One entry per `/api/feedbacks` query parameter. */
+export const feedbackQueryFields = {
+  env: z.enum(['mainnet', 'testnet']).optional(),
+  chain: z.coerce.number().int().positive().optional(),
+  /** Zero-based; the client's page cursor. */
+  page: z.coerce.number().int().min(0).max(10_000).optional(),
+  pageSize: z.coerce.number().int().min(1).max(250).optional(),
+};
+
+export const feedbackQuerySchema = z.object(feedbackQueryFields);
+
+const ownerEntrySchema = z.object({
+  owner: addressSchema,
+  agents: z.number().int().min(0),
+  chainIds: z.array(z.number().int()),
+  latest: z.object({ chainId: z.number().int(), tokenId: tokenIdSchema }),
+});
+
+export const ownerDirectorySchema = z.object({
+  items: z.array(ownerEntrySchema),
+  total: z.number().int().min(0),
+  /** Agents read for the window, across every chain in scope. */
+  scanned: z.number().int().min(0),
+  hasMore: z.boolean(),
+});
+
+/** One entry per `/api/owners` query parameter. */
+export const ownerQueryFields = {
+  env: z.enum(['mainnet', 'testnet']).optional(),
+  chain: z.coerce.number().int().positive().optional(),
+  /** Newest agents read per chain before owners are counted. */
+  window: z.coerce.number().int().min(1).max(1000).optional(),
+};
+
+export const ownerQuerySchema = z.object(ownerQueryFields);
+
 export const networkSchema = z.object({
   code: z.string(),
   name: z.string(),
@@ -79,6 +142,12 @@ export const networkSchema = z.object({
   lastIndexedBlock: z.number().int().nullable(),
   syncStatus: z.enum(['idle', 'syncing', 'ok', 'error']),
   syncedAt: z.number().int().nullable(),
+  /** Chain head observed on the last successful indexer pass. */
+  headBlock: z.number().int().nullable().default(null),
+  /** headBlock − lastIndexedBlock, when both are known. */
+  lagBlocks: z.number().int().nullable().default(null),
+  /** True once a chain has completed at least one successful sync. */
+  indexed: z.boolean().default(false),
 });
 
 export const networkStatsSchema = z.object({
@@ -96,6 +165,18 @@ export type Agent = z.infer<typeof agentSchema>;
 export type AgentPage = z.infer<typeof agentPageSchema>;
 
 export type AgentsQuery = z.infer<typeof agentsQuerySchema>;
+
+export type FeedbackEventRow = z.infer<typeof feedbackEventSchema>;
+
+export type FeedbackPagePayload = z.infer<typeof feedbackPageSchema>;
+
+export type FeedbackQueryParams = z.infer<typeof feedbackQuerySchema>;
+
+export type OwnerEntryRow = z.infer<typeof ownerEntrySchema>;
+
+export type OwnerDirectory = z.infer<typeof ownerDirectorySchema>;
+
+export type OwnerQuery = z.infer<typeof ownerQuerySchema>;
 
 export type Network = z.infer<typeof networkSchema>;
 

@@ -71,16 +71,25 @@ export type RpcFailure = {
   status?: number;
 };
 
-const RANGE_PATTERNS = [/range too large/i, /query returned more than/i, /block range/i];
+const RANGE_PATTERNS = [
+  /range too large/i,
+  /query returned more than/i,
+  /block range/i,
+  /response body exceeded/i,
+];
 
 const TRANSIENT_PATTERNS = [
   /rate limit/i,
   /too many requests/i,
+  /exceed\w* (?:the )?(?:defined )?limit/i,
   /timeout/i,
   /timed out/i,
   /fetch failed/i,
   /econnreset/i,
   /socket hang up/i,
+  /bad gateway/i,
+  /service unavailable/i,
+  /gateway timeout/i,
 ];
 
 type RpcErrorFields = { message: string; code?: number | undefined; status?: number | undefined };

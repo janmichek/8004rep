@@ -44,7 +44,9 @@ describe('orderBy', () => {
   it('maps every sort column and direction', () => {
     expect(orderBy({ sort: 'registered', order: 'asc' })).toContain('a.registered_at ASC');
     expect(orderBy({ sort: 'score' })).toContain('s.score DESC');
-    expect(orderBy({ sort: 'feedback' })).toContain('COALESCE(s.feedback_count, 0)');
+    expect(orderBy({ sort: 'feedback' })).toContain(
+      'COALESCE(s.feedback_count, a.raw_feedback_count, 0)'
+    );
     expect(orderBy({ sort: 'tokenId' })).toContain('a.token_id');
     expect(orderBy({})).toContain('a.registered_at');
   });

@@ -1,22 +1,31 @@
 import createClient from 'openapi-fetch';
+import { getAddress } from 'viem';
 import { z } from 'zod';
 import {
   agentDetailResponseSchema,
   agentPageSchema,
   agentReputationResponseSchema,
+  feedbackPageSchema,
   networkSchema,
   networkStatsSchema,
+  ownerDirectorySchema,
   reputationSpecSchema,
   type Agent,
   type AgentDetailResponse,
   type AgentPage,
   type AgentReputationResponse,
   type AgentsQuery,
+  type FeedbackEventRow,
+  type FeedbackPagePayload,
   type Network,
   type NetworkStats,
+  type OwnerDirectory as OwnerDirectoryPayload,
+  type OwnerEntryRow,
   type ReputationSpec,
 } from '@shared/schemas';
+import type { OwnerEntry } from '../lib/explorer/data/directory';
 import type { IndexedAgent, IndexedAgentPage } from '../lib/explorer/data/indexed';
+import type { FeedbackEvent } from '../lib/explorer/data/types';
 import type { operations, paths } from './schema';
 
 // Paths come from the generated OpenAPI types. Response bodies are still parsed
@@ -29,6 +38,19 @@ const client = createClient<paths>({
 
 /** The generated query type; it omits the `| undefined` that Zod's inference adds. */
 export type AgentListQuery = NonNullable<operations['listAgents']['parameters']['query']>;
+
+export type FeedbackListQuery = NonNullable<operations['listFeedbacks']['parameters']['query']>;
+
+export type OwnerListQuery = NonNullable<operations['listOwners']['parameters']['query']>;
+
+export type FeedbackFeedPage = { items: FeedbackEvent[]; hasMore: boolean };
+
+export type OwnerDirectoryPage = {
+  items: OwnerEntry[];
+  total: number;
+  scanned: number;
+  hasMore: boolean;
+};
 
 function requestFailed(response: Response): Error {
   return new Error(`Request failed: ${response.status}`);
@@ -74,12 +96,74 @@ function toIndexedAgentPage(page: AgentPage): IndexedAgentPage {
   };
 }
 
+function toFeedbackEvent(row: FeedbackEventRow): FeedbackEvent {
+  const event: FeedbackEvent = {
+    chainId: row.chainId,
+    tokenId: BigInt(row.tokenId),
+    client: getAddress(row.client),
+    index: row.index,
+    value: row.value,
+    revoked: row.revoked,
+    createdAt: row.createdAt,
+  };
+
+  if (row.tag1) event.tag1 = row.tag1;
+
+  if (row.tag2) event.tag2 = row.tag2;
+
+  if (row.endpoint) event.endpoint = row.endpoint;
+
+  if (row.feedbackURI) event.feedbackURI = row.feedbackURI;
+
+  if (row.agentName) event.agentName = row.agentName;
+
+  if (row.agentOwner) event.agentOwner = getAddress(row.agentOwner);
+
+  if (row.agentWallet) event.agentWallet = getAddress(row.agentWallet);
+
+  return event;
+}
+
+function toOwnerEntry(row: OwnerEntryRow): OwnerEntry {
+  return {
+    owner: getAddress(row.owner),
+    agents: row.agents,
+    chainIds: row.chainIds,
+    latest: { chainId: row.latest.chainId, tokenId: BigInt(row.latest.tokenId) },
+  };
+}
+
 export async function fetchAgents(query: AgentListQuery = {}): Promise<IndexedAgentPage> {
   const { data, response } = await client.GET('/api/agents', { params: { query } });
 
   if (!response.ok) throw requestFailed(response);
 
   return toIndexedAgentPage(agentPageSchema.parse(data));
+}
+
+export async function fetchFeedbacks(query: FeedbackListQuery = {}): Promise<FeedbackFeedPage> {
+  const { data, response } = await client.GET('/api/feedbacks', { params: { query } });
+
+  if (!response.ok) throw requestFailed(response);
+
+  const page: FeedbackPagePayload = feedbackPageSchema.parse(data);
+
+  return { items: page.items.map(toFeedbackEvent), hasMore: page.hasMore };
+}
+
+export async function fetchOwners(query: OwnerListQuery = {}): Promise<OwnerDirectoryPage> {
+  const { data, response } = await client.GET('/api/owners', { params: { query } });
+
+  if (!response.ok) throw requestFailed(response);
+
+  const directory: OwnerDirectoryPayload = ownerDirectorySchema.parse(data);
+
+  return {
+    items: directory.items.map(toOwnerEntry),
+    total: directory.total,
+    scanned: directory.scanned,
+    hasMore: directory.hasMore,
+  };
 }
 
 export async function fetchNetworks(): Promise<Network[]> {

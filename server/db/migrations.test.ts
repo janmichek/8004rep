@@ -62,10 +62,13 @@ function fakeSql(state: FakeState): Sql {
 }
 
 describe('loadMigrations', () => {
-  it('reads the shipped migration', async () => {
+  it('reads the shipped migrations', async () => {
     const migrations = await loadMigrations();
     expect(migrations[0]?.version).toBe('0001_initial.sql');
     expect(migrations[0]?.sql).toContain('CREATE TABLE IF NOT EXISTS agents');
+    expect(migrations.some((migration) => migration.version === '0002_list_indexes.sql')).toBe(
+      true
+    );
   });
 
   it('sorts by version and ignores non-SQL files', async () => {

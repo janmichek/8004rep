@@ -8,7 +8,7 @@ import type {
   TransferMutation,
   UriUpdatedMutation,
 } from '../indexer/types';
-import { ensureAgent, markDirty, num, ZERO } from './mutationSql';
+import { ensureAgent, num, refreshFeedbackCount, ZERO } from './mutationSql';
 import { applyResponse } from './responseMutation';
 import type { Sql } from './client';
 
@@ -61,7 +61,20 @@ async function applyRegistered(
        SET owner = EXCLUDED.owner,
            agent_uri = EXCLUDED.agent_uri,
            registered_at = COALESCE(agents.registered_at, EXCLUDED.registered_at),
-           registered_tx = COALESCE(agents.registered_tx, EXCLUDED.registered_tx)`,
+           registered_tx = COALESCE(agents.registered_tx, EXCLUDED.registered_tx),
+           score_dirty = agents.score_dirty OR (agents.owner IS DISTINCT FROM EXCLUDED.owner),
+           metadata_fetched_at = CASE
+             WHEN agents.agent_uri IS DISTINCT FROM EXCLUDED.agent_uri THEN NULL
+             ELSE agents.metadata_fetched_at END,
+           metadata_attempts = CASE
+             WHEN agents.agent_uri IS DISTINCT FROM EXCLUDED.agent_uri THEN 0
+             ELSE agents.metadata_attempts END,
+           metadata_retry_after = CASE
+             WHEN agents.agent_uri IS DISTINCT FROM EXCLUDED.agent_uri THEN NULL
+             ELSE agents.metadata_retry_after END,
+           metadata_error = CASE
+             WHEN agents.agent_uri IS DISTINCT FROM EXCLUDED.agent_uri THEN NULL
+             ELSE agents.metadata_error END`,
     [
       chainId,
       num(mutation.tokenId),
@@ -132,6 +145,7 @@ async function applyMetadataSet(
 }
 
 async function applyFeedback(tx: Sql, chainId: number, mutation: FeedbackMutation): Promise<void> {
+  await ensureAgent(tx, chainId, mutation.tokenId, mutation.blockNumber);
   await tx.query(
     `INSERT INTO feedbacks
       (chain_id, token_id, client_address, feedback_index, value_raw, value_decimals, value_scaled,
@@ -167,7 +181,7 @@ async function applyFeedback(tx: Sql, chainId: number, mutation: FeedbackMutatio
       num(mutation.blockTimestamp),
     ]
   );
-  await markDirty(tx, chainId, mutation.tokenId);
+  await refreshFeedbackCount(tx, chainId, mutation.tokenId);
 }
 
 async function applyRevoked(
@@ -189,7 +203,7 @@ async function applyRevoked(
       mutation.txHash,
     ]
   );
-  await markDirty(tx, chainId, mutation.tokenId);
+  await refreshFeedbackCount(tx, chainId, mutation.tokenId);
 }
 
 /** Applies one decoded event; every write is parameterized. */

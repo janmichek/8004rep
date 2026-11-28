@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { fetchAgents, fetchNetworks, type AgentListQuery } from '../../../shared/api';
-import type { NetworkEnv } from '../../../shared/lib/explorer';
+import { fetchAgents, type AgentListQuery } from '../../../shared/api';
+import { useNetworksStatus, type NetworkEnv } from '../../../shared/lib/explorer';
 
 const RATED_SIZE = 50;
 
@@ -17,7 +17,7 @@ export function useAgentsFeed(args: {
 }) {
   const { env, page, pageSize, rated, q, chainQuery, sort, order } = args;
 
-  const chainsQuery = useQuery({ queryKey: ['networks'], queryFn: fetchNetworks });
+  const chainsQuery = useNetworksStatus();
 
   const envChains = useMemo(
     () => (chainsQuery.data ?? []).filter((chain) => chain.testnet === (env === 'testnet')),
@@ -57,5 +57,13 @@ export function useAgentsFeed(args: {
     },
   });
 
-  return { envChains, chains: chainsQuery.data, selectedChain, chainMap, agentsQuery };
+  return {
+    envChains,
+    chains: chainsQuery.data,
+    selectedChain,
+    chainMap,
+    agentsQuery,
+    indexedCount: envChains.length,
+    readingLive: false,
+  };
 }

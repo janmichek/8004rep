@@ -142,7 +142,7 @@ export function agentDetail(args: DetailArgs): AgentDetailResponse {
   const { row, feedback, responses, tagScales, testnet } = args;
 
   const items = feedback.map((parsed) => {
-    const key = `${parsed.client_address}|${parsed.feedback_index.toString()}`;
+    const key = `${parsed.token_id}|${parsed.client_address}|${parsed.feedback_index.toString()}`;
 
     return {
       client: parsed.client_address,
@@ -187,7 +187,7 @@ export function scatterResponses(rows: readonly object[]) {
 
   for (const row of rows) {
     const parsed = responseRowSchema.parse(row);
-    const key = `${parsed.client_address}|${parsed.feedback_index.toString()}`;
+    const key = `${parsed.token_id}|${parsed.client_address}|${parsed.feedback_index.toString()}`;
     const list = byFeedback.get(key) ?? [];
     list.push({
       responder: parsed.responder,

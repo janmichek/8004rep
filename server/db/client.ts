@@ -1,7 +1,14 @@
 import postgres from 'postgres';
 
 /** Values the stores bind; everything else is serialized to JSON text first. */
-export type QueryParam = string | number | bigint | boolean | null | readonly string[];
+export type QueryParam =
+  | string
+  | number
+  | bigint
+  | boolean
+  | null
+  | readonly string[]
+  | readonly number[];
 
 /** The narrow database surface the stores depend on; fakes implement exactly this. */
 export type Sql = {
@@ -29,10 +36,10 @@ type PostgresOptions = {
 export type PostgresFactory = (url: string, options: PostgresOptions) => RawSql;
 
 /** Small pool for serverless functions; a long-lived worker asks for more. */
-export const SERVERLESS_POOL = 1;
+export const SERVERLESS_POOL = 3;
 export const WORKER_POOL = 5;
 
-const OPTIONS = { prepare: false, idle_timeout: 20, connect_timeout: 10 } as const;
+const OPTIONS = { prepare: false, idle_timeout: 20, connect_timeout: 5 } as const;
 
 function wrap(raw: RawTx, root: RawSql): Sql {
   return {

@@ -18,6 +18,8 @@ export type RawLog = {
   data: Hex;
   topics: readonly Hex[];
   blockNumber?: bigint | null | undefined;
+  /** Present when the RPC attaches a timestamp to the log itself. */
+  blockTimestamp?: bigint | null | undefined;
   logIndex?: number | null | undefined;
   transactionHash?: Hex | null | undefined;
 };

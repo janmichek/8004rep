@@ -59,6 +59,9 @@ function fakeStore(options: {
     async feedbackForAgent() {
       return options.agentRows;
     },
+    async feedbackForAgents() {
+      return options.agentRows;
+    },
     async saveTagScales(chainId, scales) {
       state.scales.push({ chainId, scales });
     },

@@ -135,6 +135,15 @@ const UNWIND_STEPS: readonly UnwindStep[] = [
   },
   {
     sql: `UPDATE agents a
+   SET raw_feedback_count = (
+     SELECT COUNT(*)::int FROM feedbacks f
+     WHERE f.chain_id = a.chain_id AND f.token_id = a.token_id AND NOT f.revoked
+   )
+   WHERE a.chain_id = $1`,
+    usesBlock: false,
+  },
+  {
+    sql: `UPDATE agents a
    SET owner = t.to_address
    FROM (
      SELECT DISTINCT ON (token_id) token_id, to_address

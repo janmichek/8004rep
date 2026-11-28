@@ -27,6 +27,18 @@ describe('chain catalog', () => {
     );
   });
 
+  it('gives a logs endpoint a range at least as wide as the default one', () => {
+    for (const chain of CHAIN_CATALOG) {
+      if (!chain.defaultLogsRpcUrl) continue;
+
+      expect(chain.logsLogRange ?? chain.logRange).toBeGreaterThanOrEqual(chain.logRange);
+    }
+
+    expect(catalogChain(11_155_111)?.defaultLogsRpcUrl).toBe(
+      'https://gateway.tenderly.co/public/sepolia'
+    );
+  });
+
   it('looks chains up by id and environment', () => {
     expect(catalogChain(8453)?.slug).toBe('base');
     expect(catalogChain(999_999)).toBeUndefined();

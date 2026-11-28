@@ -6,7 +6,29 @@ import type { Scope } from './useScope';
 export type ChainFailure = { chain: ChainInfo; message: string };
 
 /** Public RPCs rate-limit a burst of every chain at once, so walk the scope in waves. */
-const MAX_PARALLEL_CHAINS = 6;
+const MAX_PARALLEL_CHAINS = 8;
+/** A successful window is reused while the user moves between pages. */
+const CHAIN_CACHE_MS = 120_000;
+
+const chainCache = new Map<string, { at: number; value: unknown }>();
+
+function cachedValue<T>(key: string, now: number): T | undefined {
+  const entry = chainCache.get(key);
+
+  if (!entry || entry.at + CHAIN_CACHE_MS <= now) return undefined;
+
+  return entry.value as T;
+}
+
+function remember(key: string, value: unknown, now: number): void {
+  chainCache.set(key, { at: now, value });
+}
+
+function subgraphsFirst(chains: ChainInfo[]): ChainInfo[] {
+  return [...chains].sort(
+    (left, right) => Number(Boolean(right.subgraphUrl)) - Number(Boolean(left.subgraphUrl))
+  );
+}
 /** A chain that never answers must not hold a list page forever. */
 const CHAIN_TIMEOUT_MS = 20_000;
 
@@ -89,17 +111,27 @@ export function useChainLoad<T>(
     setLoading(true);
     setError(undefined);
     if (!extend) {
-      valuesRef.current = {};
-      setValues({});
-      setLoaded(false);
+      const now = Date.now();
+      const remembered: Record<number, T> = {};
+
+      for (const chain of scopeRef.current.chains) {
+        const hit = cachedValue<T>(`${scopeRef.current.key}:${chain.chainId}`, now);
+
+        if (hit !== undefined) remembered[chain.chainId] = hit;
+      }
+
+      valuesRef.current = remembered;
+      setValues(remembered);
+      setLoaded(Object.keys(remembered).length > 0);
       setFailed([]);
     }
     try {
       const failures = await loadChains(
-        scopeRef.current.chains,
+        subgraphsFirst(scopeRef.current.chains),
         (chain) => loadOneRef.current(chain, extend ? valuesRef.current[chain.chainId] : undefined),
         (chain, value) => {
           if (current !== runRef.current) return;
+          remember(`${scopeRef.current.key}:${chain.chainId}`, value, Date.now());
           const next = { ...valuesRef.current, [chain.chainId]: value };
           valuesRef.current = next;
           setValues(next);

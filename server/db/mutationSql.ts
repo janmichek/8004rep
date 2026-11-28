@@ -26,3 +26,20 @@ export async function markDirty(tx: Sql, chainId: number, tokenId: bigint): Prom
     num(tokenId),
   ]);
 }
+
+/** Recounts live feedback so lists stay accurate before the scorer finishes. */
+export async function refreshFeedbackCount(
+  tx: Sql,
+  chainId: number,
+  tokenId: bigint
+): Promise<void> {
+  await tx.query(
+    `UPDATE agents
+     SET raw_feedback_count = (
+       SELECT COUNT(*)::int FROM feedbacks
+       WHERE chain_id = $1 AND token_id = $2 AND NOT revoked
+     ), score_dirty = TRUE
+     WHERE chain_id = $1 AND token_id = $2`,
+    [chainId, num(tokenId)]
+  );
+}

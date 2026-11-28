@@ -11,6 +11,8 @@ type Props = {
   pinned: IndexedAgent[];
   feed: IndexedAgent[];
   hasRows: boolean;
+  unindexed: boolean;
+  networkName?: string | undefined;
   q: string;
   rated: boolean;
   page: number;
@@ -42,11 +44,15 @@ export function AgentsResults(props: Props) {
   }
 
   if (!props.hasRows) {
-    return (
-      <section className="state muted">
-        {props.q ? `No agent matches “${props.q}”.` : 'No agents registered yet.'}
-      </section>
-    );
+    let message = 'No agents registered yet.';
+
+    if (props.unindexed) {
+      message = `${props.networkName ?? 'This network'} is not indexed yet.`;
+    } else if (props.q) {
+      message = `No agent matches “${props.q}”.`;
+    }
+
+    return <section className="state muted">{message}</section>;
   }
 
   return (

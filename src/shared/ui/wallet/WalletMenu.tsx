@@ -44,7 +44,7 @@ export function WalletMenu({ activeSlug }: Props) {
         className="wallet-btn wallet-connect"
         aria-label="Connect wallet"
         disabled={wallet.status === 'connecting'}
-        title={wallet.error ?? 'Connect a browser wallet'}
+        title={wallet.error ?? 'Connect a wallet'}
         onClick={() => {
           void connectWallet();
         }}

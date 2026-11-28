@@ -20,6 +20,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feedbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listFeedbacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listOwners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agents/{chainId}/{tokenId}": {
         parameters: {
             query?: never;
@@ -163,6 +195,87 @@ export interface operations {
                             testnet: boolean;
                         }[];
                         total: number;
+                        hasMore: boolean;
+                    };
+                };
+            };
+        };
+    };
+    listFeedbacks: {
+        parameters: {
+            query?: {
+                env?: "mainnet" | "testnet";
+                chain?: number;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest feedback */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            chainId: number;
+                            tokenId: string;
+                            client: string;
+                            index: number;
+                            value: number;
+                            tag1?: string;
+                            tag2?: string;
+                            endpoint?: string;
+                            feedbackURI?: string;
+                            revoked: boolean;
+                            createdAt: number;
+                            txHash?: string;
+                            agentName?: string;
+                            agentOwner?: string;
+                            agentWallet?: string;
+                        }[];
+                        hasMore: boolean;
+                    };
+                };
+            };
+        };
+    };
+    listOwners: {
+        parameters: {
+            query?: {
+                env?: "mainnet" | "testnet";
+                chain?: number;
+                window?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Owner directory */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            owner: string;
+                            agents: number;
+                            chainIds: number[];
+                            latest: {
+                                chainId: number;
+                                tokenId: string;
+                            };
+                        }[];
+                        total: number;
+                        scanned: number;
                         hasMore: boolean;
                     };
                 };
@@ -390,6 +503,12 @@ export interface operations {
                         /** @enum {string} */
                         syncStatus: "idle" | "syncing" | "ok" | "error";
                         syncedAt: number | null;
+                        /** @default null */
+                        headBlock: number | null;
+                        /** @default null */
+                        lagBlocks: number | null;
+                        /** @default false */
+                        indexed: boolean;
                     }[];
                 };
             };

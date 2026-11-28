@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { LogIn, X } from 'lucide-react';
-import { connectWallet, hasInjectedWallet, useWallet } from '../../lib/explorer';
+import { canConnectWallet, connectWallet, useWallet } from '../../lib/explorer';
 
 type Props = {
   title?: string | undefined;
@@ -15,7 +15,7 @@ type Props = {
  */
 export function SignInPrompt({ title = 'Sign in to star', body, onClose }: Props) {
   const wallet = useWallet();
-  const injected = hasInjectedWallet();
+  const available = canConnectWallet();
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
@@ -45,10 +45,10 @@ export function SignInPrompt({ title = 'Sign in to star', body, onClose }: Props
         <h2 id="signin-title">{title}</h2>
         <p>
           {body ??
-            'Connect a wallet so your stars are tied to an address. No transaction, no signature, no custody.'}
+            'Connect a wallet so your stars are tied to an address. No transaction, no custody.'}
         </p>
         {wallet.error ? <p className="dialog-error">{wallet.error}</p> : null}
-        {injected ? (
+        {available ? (
           <div className="dialog-actions">
             <button
               type="button"

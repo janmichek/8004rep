@@ -1,5 +1,5 @@
 import { createPublicClient, http } from 'viem';
-import { type ChainRecord, catalogChain, CHAIN_CATALOG } from '../../shared/chains';
+import { CHAIN_CATALOG, type ChainRecord } from '../../shared/chains';
 import { viemChainFor } from '../../shared/viemChains';
 import { createSql, WORKER_POOL } from '../db/client';
 import { createIndexerStore } from '../db/indexerStore';
@@ -7,6 +7,8 @@ import { createMetadataStore } from '../db/metadataStore';
 import { migrateFromDisk } from '../db/migrations';
 import { createScorerStore } from '../db/scorerStore';
 import { runMetadataBatch } from './metadataWorker';
+import { runBounded } from './pool';
+import { orderedChains } from './runner';
 import { runScorer } from './scorer';
 import { syncChain } from './syncChain';
 import type { ChainRpc } from './types';
@@ -16,18 +18,6 @@ const databaseUrl = process.env['DATABASE_URL'];
 if (!databaseUrl) {
   console.error('DATABASE_URL is required');
   process.exit(1);
-}
-
-function selectedChains(): ChainRecord[] {
-  const raw = process.env['INDEXER_CHAINS']?.trim();
-
-  if (!raw) return [...CHAIN_CATALOG];
-
-  return raw.split(',').flatMap((part) => {
-    const chain = catalogChain(Number(part.trim()));
-
-    return chain ? [chain] : [];
-  });
 }
 
 function rpcFor(record: ChainRecord): ChainRpc {
@@ -51,28 +41,41 @@ function rpcFor(record: ChainRecord): ChainRpc {
     async getLogs({ address, fromBlock, toBlock }) {
       const logs = await client.getLogs({ address: [...address], fromBlock, toBlock });
 
-      return logs.flatMap((log) => {
+      const mapped = [];
+
+      for (const log of logs) {
         const topic = log.topics[0];
 
-        if (!topic) return [];
+        if (!topic) continue;
 
-        return [
-          {
-            data: log.data,
-            topics: log.topics,
-            blockNumber: log.blockNumber,
-            logIndex: log.logIndex,
-            transactionHash: log.transactionHash,
-          },
-        ];
-      });
+        const raw = {
+          data: log.data,
+          topics: log.topics,
+          blockNumber: log.blockNumber,
+          logIndex: log.logIndex,
+          transactionHash: log.transactionHash,
+        };
+
+        if (log.blockTimestamp) mapped.push({ ...raw, blockTimestamp: log.blockTimestamp });
+        else mapped.push(raw);
+      }
+
+      return mapped;
     },
   };
 }
 
 const once = process.argv.includes('--once');
 const pollMs = Number(process.env['INDEXER_POLL_MS'] ?? 15_000);
-const chains = selectedChains();
+const chainConcurrency = Number(process.env['INDEXER_CHAIN_CONCURRENCY'] ?? 4);
+const maxChunks = Number(process.env['INDEXER_MAX_CHUNKS'] ?? 25);
+
+const chains = orderedChains(
+  CHAIN_CATALOG,
+  process.env['INDEXER_CHAINS'],
+  process.env['INDEXER_PRIMARY_CHAINS']
+);
+
 const db = createSql(databaseUrl, WORKER_POOL);
 
 await migrateFromDisk(db);
@@ -92,35 +95,42 @@ process.on('SIGINT', stop);
 
 process.on('SIGTERM', stop);
 
-while (lifecycle.running) {
-  for (const chain of chains) {
+async function syncAll(): Promise<void> {
+  await runBounded(chains, chainConcurrency, async (chain) => {
     const rpc = clients.get(chain.chainId);
 
-    if (!rpc) continue;
+    if (!rpc) return;
 
     try {
-      const result = await syncChain({ chain, rpc, store: indexerStore, log: console.log });
+      const result = await syncChain({
+        chain,
+        rpc,
+        store: indexerStore,
+        log: console.log,
+        maxChunks,
+      });
+
       console.log(
         `${chain.slug}: ${result.indexedTo}/${result.safeHead} in ${result.chunks} chunk(s)${result.rewound ? ' after reorg' : ''}`
       );
     } catch (error) {
       console.error(`${chain.slug}: ${error instanceof Error ? error.message : 'sync failed'}`);
     }
-  }
-
-  const metadata = await runMetadataBatch({
-    store: metadataStore,
-    now: Math.floor(Date.now() / 1000),
   });
+}
 
-  const scored = await runScorer({
-    store: scorerStore,
-    now: Math.floor(Date.now() / 1000),
-  });
+async function refreshDerived(): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  const metadata = await runMetadataBatch({ store: metadataStore, now });
+  const scored = await runScorer({ store: scorerStore, now });
 
   console.log(
     `metadata ${metadata.saved}/${metadata.pending} saved; scores ${scored.agents} dirty + ${scored.stale} stale`
   );
+}
+
+while (lifecycle.running) {
+  await Promise.all([syncAll(), refreshDerived()]);
 
   if (once) break;
   await new Promise((resolve) => setTimeout(resolve, pollMs));

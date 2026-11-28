@@ -1,13 +1,24 @@
 import { ChainName, SelectMenu, Skeleton } from '../../../shared/ui';
 
+function agentCountLabel(unindexed: boolean, loading: boolean, total: number | undefined) {
+  if (unindexed) return <span className="agents-count">not indexed yet</span>;
+
+  if (loading || total === undefined) return <Skeleton width="7em" height="0.8em" />;
+
+  return <span className="agents-count">{total.toLocaleString()} registered</span>;
+}
+
 type Props = {
   envLabel: string;
   network: { id: number; name: string } | undefined;
   total?: number | undefined;
   loading: boolean;
   rated: boolean;
+  unindexed: boolean;
   networkValue: string;
   networks: { id: number; name: string; slug: string }[];
+  indexedCount: number;
+  readingLive: boolean;
   onToggleRated: () => void;
   onNetworkChange: (value: string) => void;
 };
@@ -18,8 +29,11 @@ export function AgentsToolbar({
   total,
   loading,
   rated,
+  unindexed,
   networkValue,
   networks,
+  indexedCount,
+  readingLive,
   onToggleRated,
   onNetworkChange,
 }: Props) {
@@ -32,6 +46,8 @@ export function AgentsToolbar({
     })),
   ];
 
+  const countLabel = agentCountLabel(unindexed, loading, total);
+
   return (
     <div className="agents-toolbar">
       <p className="agents-meta">
@@ -39,11 +55,15 @@ export function AgentsToolbar({
           {envLabel} ·{' '}
           {network ? <ChainName chainId={network.id} name={network.name} /> : 'All networks'}
         </span>
-        {loading || total === undefined ? (
-          <Skeleton width="7em" height="0.8em" />
-        ) : (
-          <span className="agents-count">{total.toLocaleString()} registered</span>
-        )}
+        {countLabel}
+        {network && readingLive && !unindexed ? (
+          <span className="agents-count">Live read · indexing</span>
+        ) : null}
+        {!network && indexedCount < networks.length ? (
+          <span className="agents-count">
+            {indexedCount} of {networks.length} indexed
+          </span>
+        ) : null}
       </p>
       <div className="agent-tools">
         <button

@@ -14,6 +14,9 @@ export const TESTNET_ROWS = [
     9_989_393n,
     50_000n,
     5,
+    // publicnode keeps only recent logs, so a backfill needs a wider endpoint.
+    'https://gateway.tenderly.co/public/sepolia',
+    500_000n,
   ],
   [
     84_532,

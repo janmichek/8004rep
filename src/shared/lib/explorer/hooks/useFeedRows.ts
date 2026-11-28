@@ -6,14 +6,21 @@ import { useChainLoad } from './useChainLoad';
 import type { Scope } from './useScope';
 
 /**
- * The newest feedback of every chain in the scope, flattened into one list.
- * Every row carries the chain it came from, because token IDs repeat between
- * networks, and `load(true)` extends each chain's own window.
+ * The newest feedback of every chain in the scope, read live from the subgraph
+ * or RPC. `load(true)` extends each chain's own window.
  */
-export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps: number }) {
+export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps?: number }) {
   const chainLoad = useChainLoad<FeedWindow>(scope, async (chain, previous) => {
     const { source } = await sourceFor(chain);
-    return loadFeedWindow(source, {}, { ...window, ...(previous ? { from: previous } : {}) });
+    const options: { minRows: number; maxSteps?: number; from?: FeedWindow } = {
+      minRows: window.minRows,
+    };
+
+    if (window.maxSteps !== undefined) options.maxSteps = window.maxSteps;
+
+    if (previous) options.from = previous;
+
+    return loadFeedWindow(source, {}, options);
   });
 
   const rows = useMemo<FeedbackEvent[]>(
@@ -27,10 +34,8 @@ export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps: n
     () => Object.values(chainLoad.values).some((feed) => feed.cursor),
     [chainLoad.values]
   );
-  const since = useMemo(() => {
-    const only = scope.all ? undefined : scope.chains[0];
-    return only ? chainLoad.values[only.chainId]?.since : undefined;
-  }, [scope.all, scope.chains, chainLoad.values]);
+  const known = scope.all ? undefined : scope.chains[0];
+  const since = known ? chainLoad.values[known.chainId]?.since : undefined;
 
   return { ...chainLoad, rows, hasMore, since };
 }
