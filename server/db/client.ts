@@ -31,6 +31,7 @@ type PostgresOptions = {
   prepare: boolean;
   idle_timeout: number;
   connect_timeout: number;
+  connection: { statement_timeout: number };
 };
 
 export type PostgresFactory = (url: string, options: PostgresOptions) => RawSql;
@@ -39,7 +40,14 @@ export type PostgresFactory = (url: string, options: PostgresOptions) => RawSql;
 export const SERVERLESS_POOL = 3;
 export const WORKER_POOL = 5;
 
+/** Hung API queries fail into the live fallback instead of the platform limit. */
+export const SERVERLESS_STATEMENT_TIMEOUT_MS = 5_000;
+
 const OPTIONS = { prepare: false, idle_timeout: 20, connect_timeout: 5 } as const;
+
+function statementTimeout(maxConnections: number): number {
+  return maxConnections === SERVERLESS_POOL ? SERVERLESS_STATEMENT_TIMEOUT_MS : 0;
+}
 
 function wrap(raw: RawTx, root: RawSql): Sql {
   return {
@@ -70,7 +78,11 @@ export function createSql(
   maxConnections = SERVERLESS_POOL,
   factory: PostgresFactory = (url, options) => postgres(url, options)
 ): Sql {
-  const client = factory(databaseUrl, { ...OPTIONS, max: maxConnections });
+  const client = factory(databaseUrl, {
+    ...OPTIONS,
+    max: maxConnections,
+    connection: { statement_timeout: statementTimeout(maxConnections) },
+  });
 
   return wrap(client, client);
 }

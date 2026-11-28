@@ -13,8 +13,7 @@ import { AgentIdentityTab } from './AgentIdentityTab';
 import { useAgentDetail } from './useAgentDetail';
 
 export function AgentPage() {
-  const { chain, id, tokenId, agentQuery, file, tagScales } = useAgentDetail();
-  const agent = agentQuery.data;
+  const { chain, id, tokenId, agentQuery, agent, file, tagScales, waiting } = useAgentDetail();
   const name = file?.name ?? `Agent #${id}`;
   const ownerAgents = useOwnerAgentCount(chain, agent?.owner);
 
@@ -22,7 +21,7 @@ export function AgentPage() {
     return <AgentQueryError error={agentQuery.error} reload={agentQuery.reload} />;
   }
 
-  if (agentQuery.loading || agent === undefined) {
+  if (waiting || agent === undefined) {
     return <AgentHeadSkeleton tabs />;
   }
 

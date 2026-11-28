@@ -105,6 +105,8 @@ export { useFeedRows } from './hooks/useFeedRows';
 
 export { useNetworksStatus } from './hooks/useNetworksStatus';
 
+export { isChainIndexedFresh } from './data/freshness';
+
 export { usePinnedAgents } from './hooks/usePinnedAgents';
 
 export { useScope } from './hooks/useScope';

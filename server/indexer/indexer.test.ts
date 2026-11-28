@@ -238,6 +238,10 @@ describe('chunker', () => {
     expect(rpcFailure({ code: -32_005, message: 'too wide' }).kind).toBe('range');
     expect(rpcFailure({ status: 413, message: 'too large' }).kind).toBe('range');
     expect(rpcFailure({ status: 429, message: 'slow down' }).kind).toBe('transient');
+    expect(rpcFailure({ status: 502, message: 'bad gateway' }).kind).toBe('transient');
+    expect(rpcFailure({ status: 503, message: 'unavailable' }).kind).toBe('transient');
+    expect(rpcFailure({ status: 504, message: 'timeout' }).kind).toBe('transient');
+    expect(rpcFailure({ code: -32_000, message: 'pruned history' }).kind).toBe('transient');
     expect(rpcFailure('query returned more than 10000 results').kind).toBe('range');
     expect(rpcFailure('HTTP response body exceeded the size limit.').kind).toBe('range');
     expect(rpcFailure('rate limit exceeded').kind).toBe('transient');

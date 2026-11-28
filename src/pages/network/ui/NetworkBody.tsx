@@ -9,14 +9,16 @@ type Props = {
   stats: NetworkStats | undefined;
   feed: FeedWindow | undefined;
   loading: boolean;
+  indexed: boolean;
   load: (extend?: boolean) => Promise<void>;
 };
 
-export function NetworkBody({ chain, error, stats, feed, loading, load }: Props) {
+export function NetworkBody({ chain, error, stats, feed, loading, indexed, load }: Props) {
   return (
     <>
       <p className="lede">
-        Recent feedback on this chain, read live. Load older rows to widen the window.
+        Recent feedback on this chain, {indexed ? 'from the index' : 'read live'}. Load older rows
+        to widen the window.
       </p>
       {error ? (
         <p className="notice">

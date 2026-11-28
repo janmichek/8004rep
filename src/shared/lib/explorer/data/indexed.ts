@@ -8,7 +8,7 @@ export type IndexedAgent = {
   owner: string | null;
   protocols: string[];
   x402: boolean;
-  /** 0–100 leaderboard score from 8004scan; null when unrated. rep-1.0 is on the agent page. */
+  /** 0–100 `rep-1.0` score; null when the agent is unrated. */
   score: number | null;
   ciLow: number | null;
   ciHigh: number | null;

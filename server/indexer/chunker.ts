@@ -87,6 +87,7 @@ const TRANSIENT_PATTERNS = [
   /fetch failed/i,
   /econnreset/i,
   /socket hang up/i,
+  /pruned history/i,
   /bad gateway/i,
   /service unavailable/i,
   /gateway timeout/i,
@@ -125,9 +126,14 @@ function isRangeFailure(error: RpcErrorFields | null, message: string): boolean 
 }
 
 function isTransientFailure(error: RpcErrorFields | null, message: string): boolean {
+  const status = error?.status;
+  const gateway = status === 502 || status === 503 || status === 504;
+
   return (
-    error?.status === 429 ||
+    status === 429 ||
+    gateway ||
     error?.code === 429 ||
+    error?.code === -32_000 ||
     TRANSIENT_PATTERNS.some((pattern) => pattern.test(message))
   );
 }

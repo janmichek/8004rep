@@ -146,7 +146,7 @@ export const networkSchema = z.object({
   headBlock: z.number().int().nullable().default(null),
   /** headBlock − lastIndexedBlock, when both are known. */
   lagBlocks: z.number().int().nullable().default(null),
-  /** True once a chain has completed at least one successful sync. */
+  /** True when the cursor is ok and lag is inside the catch-up threshold. */
   indexed: z.boolean().default(false),
 });
 
@@ -159,6 +159,31 @@ export const networkStatsSchema = z.object({
   lastIndexedBlock: z.number().int().nullable(),
   syncedAt: z.number().int().nullable(),
 });
+
+const probeErrorSchema = z.enum([
+  'bad-url',
+  'url-too-long',
+  'blocked-url',
+  'unreachable',
+  'bad-redirect',
+  'too-many-redirects',
+]);
+
+/** Result of `GET /api/probe`. Upstream failures stay 200 with `ok: false`. */
+export const probeResultSchema = z.object({
+  ok: z.boolean(),
+  status: z.number().int().nullable(),
+  latencyMs: z.number().int().nullable(),
+  contentType: z.string().nullable(),
+  finalUrl: z.string(),
+  checkedAt: z.number().int(),
+  error: probeErrorSchema.optional(),
+});
+
+/** Query for `GET /api/fetch-json`, which relays one public JSON document. */
+export const fetchJsonQueryFields = {
+  url: z.string(),
+};
 
 export type Agent = z.infer<typeof agentSchema>;
 
@@ -181,3 +206,5 @@ export type OwnerQuery = z.infer<typeof ownerQuerySchema>;
 export type Network = z.infer<typeof networkSchema>;
 
 export type NetworkStats = z.infer<typeof networkStatsSchema>;
+
+export type ProbeResult = z.infer<typeof probeResultSchema>;

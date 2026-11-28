@@ -64,60 +64,68 @@ function selfList(agent: SelfAddresses): string[] {
   return [agent.owner, agent.agentWallet].flatMap((address) => (address ? [address] : []));
 }
 
-function isSelf(row: ScoreFeedbackRow & SelfAddresses): boolean {
-  const client = row.client.toLowerCase();
-
-  return selfList(row).some((address) => address.toLowerCase() === client);
-}
-
-type ScaleInput = { client: string; value: number; tag1?: string; revoked: boolean };
-
-function scaleInput(row: ScoreFeedbackRow & SelfAddresses): ScaleInput | null {
-  if (row.revoked || isSelf(row)) return null;
-
-  const input: ScaleInput = { client: row.client, value: row.value, revoked: false };
-
-  if (row.tag1) input.tag1 = row.tag1;
-
-  return input;
-}
-
-async function rebuildScales(
-  store: ScorerStore,
-  chainId: number
-): Promise<ReadonlyMap<string, TagScale>> {
-  const rows = await store.chainFeedback(chainId);
-
-  const scoreable = rows.flatMap((row) => {
-    const input = scaleInput(row);
-
-    return input ? [input] : [];
-  });
-
-  const scales = inferTagScales(scoreable);
-
-  await store.saveTagScales(chainId, scales);
-
-  return scales;
-}
-
 type ScoreJob = {
-  store: ScorerStore;
   agent: ScorableAgent;
   rows: readonly ScoreFeedbackRow[];
   scales: ReadonlyMap<string, TagScale>;
   now: number;
 };
 
-async function scoreAgent(job: ScoreJob): Promise<void> {
-  const report = buildReputationReport(job.rows.map(toInput), {
+function scoreAgent(job: ScoreJob) {
+  return buildReputationReport(job.rows.map(toInput), {
     self: selfList(job.agent),
     scales: job.scales,
     now: job.now,
   });
+}
 
-  await job.store.saveScore(job.agent.chainId, job.agent.tokenId, report, job.now);
-  await job.store.clearDirty(job.agent.chainId, job.agent.tokenId);
+async function rebuildScales(
+  store: ScorerStore,
+  chainId: number
+): Promise<ReadonlyMap<string, TagScale>> {
+  const scales = inferTagScales(await store.scaleRows(chainId));
+
+  await store.saveTagScales(chainId, scales);
+
+  return scales;
+}
+
+async function scalesFor(
+  store: ScorerStore,
+  chainId: number,
+  cache: Map<number, ReadonlyMap<string, TagScale>>
+): Promise<ReadonlyMap<string, TagScale>> {
+  const cached = cache.get(chainId);
+
+  if (cached) return cached;
+
+  const saved = await store.tagScales(chainId);
+  const scales = saved ?? (await rebuildScales(store, chainId));
+  cache.set(chainId, scales);
+
+  return scales;
+}
+
+type ReadyScore = { chainId: number; tokenId: string; report: ReturnType<typeof scoreAgent> };
+
+async function commitReady(
+  store: ScorerStore,
+  ready: readonly ReadyScore[],
+  now: number,
+  failure: { label: string; log?: ((message: string) => void) | undefined }
+): Promise<boolean> {
+  try {
+    await store.commitScores(ready, now);
+
+    return false;
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : 'scoring failed';
+    const agent = ready[0];
+
+    if (agent) failure.log?.(`${failure.label} ${agent.chainId}:${agent.tokenId}: ${message}`);
+
+    return true;
+  }
 }
 
 async function drainDirty(options: DrainOptions): Promise<number> {
@@ -128,25 +136,25 @@ async function drainDirty(options: DrainOptions): Promise<number> {
     const agents = await store.dirtyAgents(chainId, batchSize);
     const rows = await loadFeedback(store, agents);
 
-    for (const agent of agents) {
-      try {
-        await scoreAgent({
-          store,
-          agent,
-          rows: rows.get(`${agent.chainId}:${agent.tokenId}`) ?? [],
-          scales,
-          now,
-        });
-        scored++;
-      } catch (cause) {
-        const message = cause instanceof Error ? cause.message : 'scoring failed';
-        options.log?.(`score failed ${agent.chainId}:${agent.tokenId}: ${message}`);
+    const ready = agents.map((agent) => ({
+      chainId: agent.chainId,
+      tokenId: agent.tokenId,
+      report: scoreAgent({
+        agent,
+        rows: rows.get(`${agent.chainId}:${agent.tokenId}`) ?? [],
+        scales,
+        now,
+      }),
+    }));
 
-        return scored;
-      }
-    }
+    const failed = await commitReady(store, ready, now, {
+      label: 'score failed',
+      log: options.log,
+    });
 
-    if (agents.length < batchSize) return scored;
+    if (!failed) scored += ready.length;
+
+    if (failed || agents.length < batchSize) return scored;
   }
 }
 
@@ -163,33 +171,28 @@ async function scoreStaleBatch(
   args: StaleDrain
 ): Promise<boolean> {
   const rows = await loadFeedback(args.store, batch);
+  const ready: ReadyScore[] = [];
 
   for (const agent of batch) {
-    let scales = args.scalesByChain.get(agent.chainId);
+    const scales = await scalesFor(args.store, agent.chainId, args.scalesByChain);
+    const key = `${agent.chainId}:${agent.tokenId}`;
 
-    if (!scales) {
-      scales = await rebuildScales(args.store, agent.chainId);
-      args.scalesByChain.set(agent.chainId, scales);
-    }
-
-    try {
-      const key = `${agent.chainId}:${agent.tokenId}`;
-      await scoreAgent({
-        store: args.store,
+    ready.push({
+      chainId: agent.chainId,
+      tokenId: agent.tokenId,
+      report: scoreAgent({
         agent,
         rows: rows.get(key) ?? [],
         scales,
         now: args.now,
-      });
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'scoring failed';
-      args.log?.(`stale score failed ${agent.chainId}:${agent.tokenId}: ${message}`);
-
-      return true;
-    }
+      }),
+    });
   }
 
-  return false;
+  return commitReady(args.store, ready, args.now, {
+    label: 'stale score failed',
+    log: args.log,
+  });
 }
 
 async function drainStale(args: StaleDrain): Promise<number> {
@@ -222,8 +225,7 @@ export async function runScorer(options: ScorerOptions): Promise<ScorerResult> {
   let tags = 0;
 
   for (const chainId of dirtyChains) {
-    const scales = await rebuildScales(store, chainId);
-    scalesByChain.set(chainId, scales);
+    const scales = await scalesFor(store, chainId, scalesByChain);
     tags += scales.size;
     agents += await drainDirty({ store, chainId, scales, batchSize, now, log: options.log });
   }

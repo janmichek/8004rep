@@ -9,10 +9,12 @@ import {
   agentReputationResponseSchema,
   feedbackPageSchema,
   feedbackQueryFields,
+  fetchJsonQueryFields,
   networkSchema,
   networkStatsSchema,
   ownerDirectorySchema,
   ownerQueryFields,
+  probeResultSchema,
   reputationSpecSchema,
 } from '../shared/schemas';
 
@@ -102,6 +104,25 @@ const document = {
       get: {
         operationId: 'getReputationSpec',
         responses: { 200: ok('Published rep-1.0 specification', reputationSpecSchema) },
+      },
+    },
+    '/api/probe': {
+      get: {
+        operationId: 'probeUrl',
+        parameters: queryParameters({ url: z.string() }),
+        responses: { 200: ok('Endpoint probe', probeResultSchema) },
+      },
+    },
+    '/api/fetch-json': {
+      get: {
+        operationId: 'fetchJson',
+        parameters: queryParameters(fetchJsonQueryFields),
+        responses: {
+          200: {
+            description: 'The JSON document at the requested public URL',
+            content: { 'application/json': { schema: { type: 'object' } } },
+          },
+        },
       },
     },
   },

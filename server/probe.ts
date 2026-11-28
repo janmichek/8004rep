@@ -1,28 +1,12 @@
 import { blockedUrl } from './urlGuard';
+import type { ProbeResult } from '../shared/schemas';
+
+export type { ProbeResult };
 
 const TIMEOUT_MS = 8_000;
 const MAX_HOPS = 3;
 const MAX_URL_LENGTH = 2_048;
 const CACHE_TTL_MS = 5 * 60_000;
-
-/** What a browser needs to know about one advertised endpoint. */
-export type ProbeResult = {
-  ok: boolean;
-  status: number | null;
-  /** Time to response headers, in milliseconds. */
-  latencyMs: number | null;
-  contentType: string | null;
-  finalUrl: string;
-  checkedAt: number;
-  error?:
-    | 'bad-url'
-    | 'url-too-long'
-    | 'blocked-url'
-    | 'unreachable'
-    | 'bad-redirect'
-    | 'too-many-redirects'
-    | undefined;
-};
 
 const cache = new Map<string, { at: number; result: ProbeResult }>();
 

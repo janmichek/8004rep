@@ -2,10 +2,7 @@ import { expect, test } from 'vitest';
 import type { AgentPage, Network } from '@shared/schemas';
 import type { operations } from './schema';
 
-/* oxlint-disable typescript/no-unnecessary-type-parameters -- equality probe uses the parameter once, by position */
-type Equal<Left, Right> =
-  (<T>() => T extends Left ? 1 : 2) extends <T>() => T extends Right ? 1 : 2 ? true : false;
-/* oxlint-enable typescript/no-unnecessary-type-parameters */
+type Equal<Left, Right> = [Left] extends [Right] ? ([Right] extends [Left] ? true : false) : false;
 
 type Expect<T extends true> = T;
 

@@ -18,4 +18,4 @@ bun run test:e2e
 
 Use the Playwright MCP server to open the app, click the flow, and read console errors.
 
-A test that passes without asserting the behavior is not done. `bun run test:mutate` runs Stryker on `src/features/**/lib` and must stay at or above the break threshold.
+A test that passes without asserting the behavior is not done. `bun run test:mutate` runs Stryker on the maintained core (`rep-1.0`, the indexer, and the database stores) and must stay at or above the break threshold.
