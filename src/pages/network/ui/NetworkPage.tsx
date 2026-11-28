@@ -21,15 +21,6 @@ export function NetworkPage() {
         feed={feed.feed}
         loading={feed.loading}
         load={feed.load}
-        source={feed.source}
-        network={{
-          feedback30d: feed.network.data?.feedback30d,
-          totalFeedback: feed.network.data?.totalFeedback,
-          ratedAgents: feed.network.data?.ratedAgents,
-          lastIndexedBlock: feed.network.data?.lastIndexedBlock,
-          syncedAt: feed.network.data?.syncedAt,
-          loading: feed.network.loading,
-        }}
       />
     </>
   );

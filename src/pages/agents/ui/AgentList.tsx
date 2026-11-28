@@ -45,14 +45,14 @@ export function AgentList({
               label="Score"
               numeric
               active={scoreSort}
-              text="8004rep rep-1.0 filtered score (ratings only, one vote per wallet, neutral prior)."
+              text="8004scan leaderboard score. The rep-1.0 report is on the agent page."
               onSort={() => onSort('score')}
             />
             <SortHeader
               label="Feedback"
               numeric
               active={feedbackSort}
-              text="On-chain ERC-8004 feedback rows indexed by 8004rep."
+              text="Feedback count reported by 8004scan."
               onSort={() => onSort('feedback')}
             />
             <th>Owner</th>

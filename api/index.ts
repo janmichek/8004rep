@@ -1,8 +1,14 @@
 import { getRequestListener } from '@hono/node-server';
+import type { AgentPage } from '../shared/schemas';
 import { createApp } from '../server/app';
+import { createTtlCache } from '../server/cache';
 
 // Preview and production deployments run the API as a Vercel Node.js Function.
-// postgres.js needs a Node runtime to reach DATABASE_URL; the CDN owns HTTP caching.
+// A warm instance keeps 8004scan pages for a minute; the CDN holds them longer.
 export const config = { runtime: 'nodejs' };
 
-export default getRequestListener(createApp().fetch);
+const app = createApp({
+  agentCache: createTtlCache<AgentPage>(60_000, 500, Date.now),
+});
+
+export default getRequestListener(app.fetch);

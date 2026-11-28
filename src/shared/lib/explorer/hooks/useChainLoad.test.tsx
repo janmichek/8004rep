@@ -53,7 +53,7 @@ describe('useChainLoad', () => {
 
   it('surfaces an error only when every chain failed', async () => {
     const { result } = renderHook(() =>
-      useChainLoad(scope, async () => {
+      useChainLoad({ ...scope, key: 'all-failed' }, async () => {
         throw new Error('RPC down');
       })
     );
@@ -79,7 +79,7 @@ describe('useChainLoad', () => {
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(peak).toBe(6);
+    expect(peak).toBe(8);
     expect(Object.keys(result.current.values)).toHaveLength(12);
   });
 

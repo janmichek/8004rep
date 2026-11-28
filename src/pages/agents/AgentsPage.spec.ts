@@ -142,7 +142,7 @@ test('sorts the table by score and feedback through the URL', async ({ page }) =
     .toBe(true);
 });
 
-test('says a chain is not indexed instead of reporting zero agents', async ({ page }) => {
+test('shows an empty directory when a chain has no registered agents', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('8004rep:env', 'testnet'));
   await page.route(/publicnode\.com|thegraph\.com|tenderly\.co/, (route) => route.abort());
   await page.route(/\/api\/networks$/, (route) =>
@@ -155,9 +155,8 @@ test('says a chain is not indexed instead of reporting zero agents', async ({ pa
   await page.goto('/agents/sepolia');
 
   await expect(page.locator('.agents-meta')).toContainText('Testnet · Ethereum Sepolia');
-  await expect(page.locator('.agents-count')).toHaveText('not indexed yet');
-  await expect(page.locator('.state.muted')).toHaveText('Ethereum Sepolia is not indexed yet.');
-  await expect(page.getByText('0 registered')).toHaveCount(0);
+  await expect(page.locator('.agents-count')).toHaveText('0 registered');
+  await expect(page.locator('.state.muted')).toHaveText('No agents registered yet.');
 });
 
 test('opens and closes agent details through the URL', async ({ page }) => {

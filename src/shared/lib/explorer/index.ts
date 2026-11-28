@@ -19,10 +19,6 @@ export { sourceFor, type ResolvedSource } from './data';
 
 export { fetchScanAgentDetail, type ScanAgentDetail } from './data/scan';
 
-export { isChainIndexedFresh } from './data/freshness';
-
-export { indexToAgent } from './data/indexed';
-
 export type { IndexedAgent, IndexedAgentPage } from './data/indexed';
 
 export type {

@@ -3,8 +3,8 @@ import type { AgentPage } from '../shared/schemas';
 import { createApp } from './app';
 import { createTtlCache } from './cache';
 
-const AGENT_CACHE_TTL_MS = 15_000;
-const AGENT_CACHE_MAX_ENTRIES = 200;
+const AGENT_CACHE_TTL_MS = 60_000;
+const AGENT_CACHE_MAX_ENTRIES = 500;
 
 const app = createApp({
   agentCache: createTtlCache<AgentPage>(AGENT_CACHE_TTL_MS, AGENT_CACHE_MAX_ENTRIES, Date.now),

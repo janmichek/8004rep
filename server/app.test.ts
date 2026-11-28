@@ -277,8 +277,8 @@ describe('GET /api/agents', () => {
     const first = await app.request('/api/agents?order=asc&sort=score');
     const second = await app.request('/api/agents?sort=score&order=asc');
 
-    expect(first.headers.get('cache-control')).toContain('s-maxage=60');
-    expect(second.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(first.headers.get('cache-control')).toContain('s-maxage=120');
+    expect(second.headers.get('cache-control')).toContain('s-maxage=120');
     expect(listAgents).toHaveBeenCalledOnce();
   });
 
@@ -519,21 +519,90 @@ describe('GET /api/reputation/spec', () => {
 });
 
 describe('without a database', () => {
-  test('reports the owned API as unavailable instead of proxying', async () => {
+  test('serves the agent list from 8004scan and the chain catalog without a database', async () => {
     const previous = process.env['DATABASE_URL'];
     delete process.env['DATABASE_URL'];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              success: true,
+              data: [
+                {
+                  chain_id: 8453,
+                  token_id: 7,
+                  owner_address: '0x1111111111111111111111111111111111111111',
+                  name: 'Atlas',
+                  total_score: 80,
+                  total_feedbacks: 3,
+                  is_testnet: false,
+                },
+              ],
+              meta: { pagination: { total: 1, hasMore: false } },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } }
+          )
+      )
+    );
 
     try {
       const app = createApp();
+      const agents = await app.request('/api/agents');
+      const catalog = await app.request('/api/networks');
 
-      expect((await app.request('/api/agents')).status).toBe(503);
+      expect(agents.status).toBe(200);
+      expect(agentPageSchema.parse(await agents.json()).items[0]?.name).toBe('Atlas');
+      expect(catalog.status).toBe(200);
+      expect(networkSchema.array().parse(await catalog.json()).length).toBeGreaterThan(0);
       expect((await app.request('/api/agents/8453/42')).status).toBe(503);
-      expect((await app.request('/api/agents/8453/42/reputation')).status).toBe(503);
+      expect((await app.request('/api/networks/8453/stats')).status).toBe(404);
       expect((await app.request('/api/feedbacks')).status).toBe(503);
-      expect((await app.request('/api/networks')).status).toBe(503);
-      expect((await app.request('/api/networks/8453/stats')).status).toBe(503);
       expect((await app.request('/api/owners')).status).toBe(503);
     } finally {
+      vi.unstubAllGlobals();
+
+      if (previous !== undefined) process.env['DATABASE_URL'] = previous;
+    }
+  });
+
+  test('turns an 8004scan rate limit into 429', async () => {
+    const previous = process.env['DATABASE_URL'];
+    delete process.env['DATABASE_URL'];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 429, headers: { 'retry-after': '3' } }))
+    );
+
+    try {
+      const response = await createApp().request('/api/agents');
+
+      expect(response.status).toBe(429);
+      expect(response.headers.get('retry-after')).toBe('3');
+    } finally {
+      vi.unstubAllGlobals();
+
+      if (previous !== undefined) process.env['DATABASE_URL'] = previous;
+    }
+  });
+
+  test('turns any other 8004scan failure into 502', async () => {
+    const previous = process.env['DATABASE_URL'];
+    delete process.env['DATABASE_URL'];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 502 }))
+    );
+
+    try {
+      const response = await createApp().request('/api/agents');
+
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({ error: '8004scan could not be reached' });
+    } finally {
+      vi.unstubAllGlobals();
+
       if (previous !== undefined) process.env['DATABASE_URL'] = previous;
     }
   });

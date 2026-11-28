@@ -5,7 +5,7 @@ import type { FeedbackEvent } from '../../../shared/lib/explorer';
 import { PageHeader, TableSkeleton } from '../../../shared/ui';
 import { NetworkPicker } from '../../../features/network-picker';
 import { FeedbacksTable } from './FeedbacksTable';
-import { feedbackCoverage, feedbackFacts, feedbackHeaders, feedbackNote } from './feedbacksFacts';
+import { feedbackFacts, feedbackHeaders, feedbackNote } from './feedbacksFacts';
 import { FeedbacksLoadNote } from './FeedbacksLoadNote';
 import { useFeedbackOpen } from './useFeedbackOpen';
 
@@ -22,7 +22,6 @@ export function FeedbacksPage() {
     error,
     loading,
     load,
-    coverage,
   } = useFeedRows(scope, {
     minRows: 100,
     maxSteps: 6,
@@ -30,7 +29,7 @@ export function FeedbacksPage() {
 
   const open = useFeedbackOpen(slug);
   const facts = feedbackFacts(items, loaded);
-  const note = feedbackCoverage(feedbackNote(since), coverage);
+  const note = feedbackNote(since);
 
   const rows = useSort(items, [
     { key: 'agent', value: (row: FeedbackEvent) => row.agentName ?? `Agent #${row.tokenId}` },

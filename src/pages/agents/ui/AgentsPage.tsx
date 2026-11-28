@@ -7,8 +7,7 @@ import { useAgentsView } from './useAgentsView';
 export function AgentsPage() {
   const view = useAgentsView();
   const { feed, state, pinned } = view;
-  // A chain with no cursor has never been backfilled; an empty page is not a zero count.
-  const unindexed = feed.selectedChain?.lastIndexedBlock === null;
+  const unindexed = false;
 
   return (
     <>
