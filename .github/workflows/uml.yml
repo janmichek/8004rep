@@ -54,7 +54,10 @@ jobs:
             printf '%s' "$url" | grep -q '^https://' && break
             sleep 2
           done
-          printf '%s\n' "$url" | grep -q '^https://'
+          if ! printf '%s\n' "$url" | grep -q '^https://'; then
+            echo "x0.at did not return a URL. The diagram diff above still gates this job."
+            url=""
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Summarize the diagram
         run: |
@@ -69,11 +72,14 @@ jobs:
           script: |
             const url = process.env.DIAGRAM_URL
             const marker = '<!-- uml-preview -->'
+            const link = url
+              ? `**[Open the diagram](${url})**`
+              : 'The paste host refused the upload. The diagram diff in this job still passed.'
             const body = [
               marker,
               '### UML diagram',
               '',
-              `**[Open the diagram](${url})**`,
+              link,
               '',
               `\`${process.env.BASE_REF}\` → \`${process.env.HEAD_REF}\``,
               '',

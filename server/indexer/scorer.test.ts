@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ReputationReport, TagScale } from '../../shared/reputation';
 import { buildReputationReport } from '../../shared/reputation';
 import { runScorer, type ScorableAgent, type ScoreFeedbackRow, type ScorerStore } from './scorer';
+import type { ScaleRow } from '../../shared/reputation';
 
 const OWNER = '0x1111111111111111111111111111111111111111';
 const SELF = '0x2222222222222222222222222222222222222222';
@@ -51,6 +52,24 @@ function fakeStore(options: {
     async chainFeedback() {
       return options.chainRows;
     },
+    async scaleRows() {
+      return options.chainRows.flatMap((row): ScaleRow[] => {
+        const self = [row.owner, row.agentWallet].flatMap((address) =>
+          address ? [address.toLowerCase()] : []
+        );
+
+        if (row.revoked || self.includes(row.client.toLowerCase())) return [];
+
+        const scale: ScaleRow = { client: row.client, value: row.value, revoked: false };
+
+        if (row.tag1) scale.tag1 = row.tag1;
+
+        return [scale];
+      });
+    },
+    async tagScales() {
+      return null;
+    },
     async dirtyAgents() {
       dirtyCalls++;
 
@@ -70,6 +89,17 @@ function fakeStore(options: {
     },
     async clearDirty(chainId, tokenId) {
       state.cleared.push(`${chainId}:${tokenId}`);
+    },
+    async commitScores(entries, scoredAt) {
+      for (const entry of entries) {
+        state.scores.push({
+          chainId: entry.chainId,
+          tokenId: entry.tokenId,
+          report: entry.report,
+          scoredAt,
+        });
+        state.cleared.push(`${entry.chainId}:${entry.tokenId}`);
+      }
     },
     async staleAgents() {
       staleCalls++;
@@ -135,7 +165,7 @@ describe('scorer', () => {
       stale: [],
     });
 
-    store.saveScore = async () => {
+    store.commitScores = async () => {
       throw new Error('boom');
     };
 
@@ -158,7 +188,7 @@ describe('scorer', () => {
       stale: [stale],
     });
 
-    store.saveScore = async () => {
+    store.commitScores = async () => {
       throw new Error('stale boom');
     };
 
@@ -199,6 +229,26 @@ describe('scorer', () => {
     const result = await runScorer({ store, now: 0, batchSize: 1 });
     expect(result.stale).toBe(1);
     expect(store.state.scores).toHaveLength(1);
+  });
+
+  it('reuses saved tag scales when no newer feedback has arrived', async () => {
+    const dirty = { chainId: 8453, tokenId: '7', owner: OWNER, agentWallet: SELF };
+    const saved = new Map<string, TagScale>([['starred', { scale: 'five', span: 5 }]]);
+
+    const store = fakeStore({
+      dirtyChains: [8453],
+      chainRows: [],
+      dirty: [dirty],
+      agentRows: [],
+      stale: [],
+    });
+
+    store.tagScales = async () => saved;
+
+    const result = await runScorer({ store, now: 0, batchSize: 1 });
+
+    expect(result.tags).toBe(1);
+    expect(store.state.scales).toHaveLength(0);
   });
 
   it('reuses a chain scale for stale agents on the same chain', async () => {

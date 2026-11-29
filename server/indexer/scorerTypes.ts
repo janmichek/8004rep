@@ -1,4 +1,4 @@
-import type { ReputationReport, TagScale } from '../../shared/reputation';
+import type { ReputationReport, ScaleRow, TagScale } from '../../shared/reputation';
 
 export type ScoreFeedbackRow = {
   chainId: number;
@@ -33,6 +33,10 @@ export type ScorerStore = {
   dirtyAgents(chainId: number, limit: number): Promise<ScorableAgent[]>;
   feedbackForAgent(chainId: number, tokenId: string): Promise<ScoreFeedbackRow[]>;
   feedbackForAgents(chainId: number, tokenIds: readonly string[]): Promise<ScoreFeedbackRow[]>;
+  /** Non-revoked, non-self values used to infer chain-wide tag scales. */
+  scaleRows(chainId: number): Promise<ScaleRow[]>;
+  /** Saved scales when no feedback is newer than the last rebuild; otherwise null. */
+  tagScales(chainId: number): Promise<ReadonlyMap<string, TagScale> | null>;
   saveTagScales(chainId: number, scales: ReadonlyMap<string, TagScale>): Promise<void>;
   saveScore(
     chainId: number,
@@ -41,6 +45,11 @@ export type ScorerStore = {
     scoredAt: number
   ): Promise<void>;
   clearDirty(chainId: number, tokenId: string): Promise<void>;
+  /** Writes a batch of scores and clears their dirty flags in one transaction. */
+  commitScores(
+    entries: readonly { chainId: number; tokenId: string; report: ReputationReport }[],
+    scoredAt: number
+  ): Promise<void>;
   /** Agents whose last score is older than a day and that have feedback. */
   staleAgents(limit: number): Promise<ScorableAgent[]>;
 };

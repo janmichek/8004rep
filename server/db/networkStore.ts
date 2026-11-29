@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CHAIN_CATALOG } from '../../shared/chains';
+import { cursorIndexed } from '../../shared/indexPolicy';
 import {
   networkSchema,
   networkStatsSchema,
@@ -57,6 +58,7 @@ function cursorLag(head: number | null, last: number | null): number | null {
 function toNetwork(chain: ChainRecord, cursor: CursorRow | undefined): Network {
   const lastIndexedBlock = indexedBlock(cursor?.last_indexed_block);
   const headBlock = optionalNumber(cursor?.head_block);
+  const lagBlocks = cursorLag(headBlock, lastIndexedBlock);
 
   return networkSchema.parse({
     code: chain.code,
@@ -71,8 +73,8 @@ function toNetwork(chain: ChainRecord, cursor: CursorRow | undefined): Network {
     syncStatus: cursor?.status ?? 'idle',
     syncedAt: optionalNumber(cursor?.synced_at),
     headBlock,
-    lagBlocks: cursorLag(headBlock, lastIndexedBlock),
-    indexed: cursor?.status === 'ok' && lastIndexedBlock !== null,
+    lagBlocks,
+    indexed: cursorIndexed(cursor?.status ?? 'idle', lastIndexedBlock, lagBlocks),
   });
 }
 

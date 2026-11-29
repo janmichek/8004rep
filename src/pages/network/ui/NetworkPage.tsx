@@ -20,6 +20,7 @@ export function NetworkPage() {
         stats={feed.stats}
         feed={feed.feed}
         loading={feed.loading}
+        indexed={feed.indexed}
         load={feed.load}
       />
     </>

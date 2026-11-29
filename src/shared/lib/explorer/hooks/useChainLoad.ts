@@ -91,7 +91,8 @@ async function loadChains<T>(
  */
 export function useChainLoad<T>(
   scope: Scope,
-  loadOne: (chain: ChainInfo, previous: T | undefined) => Promise<T>
+  loadOne: (chain: ChainInfo, previous: T | undefined) => Promise<T>,
+  enabled = true
 ) {
   const [values, setValues] = useState<Record<number, T>>({});
   const [loaded, setLoaded] = useState(false);
@@ -155,9 +156,10 @@ export function useChainLoad<T>(
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
+
     void load();
-    // oxlint-disable-next-line react/exhaustive-deps -- a new scope key restarts the walk
-  }, [scope.key]);
+  }, [scope.key, enabled, load]);
 
   const memo = useMemo(
     () => ({ values, loaded, failed, error, loading, load }),

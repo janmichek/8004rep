@@ -1,10 +1,7 @@
 import type { Network } from '@shared/schemas';
+import { INDEX_FRESH_SECONDS, INDEX_MAX_LAG_BLOCKS } from '@shared/indexPolicy';
 
-/** A cursor older than this is treated as stale and the page reads the chain live. */
-export const INDEX_FRESH_SECONDS = 15 * 60;
-
-/** Blocks of lag past which the index is too far behind to prefer over a live read. */
-export const INDEX_MAX_LAG_BLOCKS = 5_000;
+export { INDEX_FRESH_SECONDS, INDEX_MAX_LAG_BLOCKS };
 
 /** True when this chain's Supabase rows are synced and recent enough to show. */
 export function isChainIndexedFresh(

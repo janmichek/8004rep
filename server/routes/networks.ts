@@ -1,12 +1,9 @@
 import { Hono } from 'hono';
 import type { NetworkStore } from '../db/networkStore';
+import { chainIdOf } from './ids';
 
 const CACHE_CONTROL = 'public, s-maxage=60, max-age=10, stale-while-revalidate=300';
 const NO_STORE = 'no-store';
-
-function chainIdOf(raw: string): number | null {
-  return /^\d+$/.test(raw) ? Number(raw) : null;
-}
 
 export function createNetworksRoutes(store: NetworkStore): Hono {
   const routes = new Hono();

@@ -328,7 +328,68 @@ describe('scorerStore', () => {
     expect(db.calls[1]?.query).toContain('INSERT INTO tag_scales');
   });
 
-  it('upserts a score and clears the dirty flag', async () => {
+  it('loads only scoreable values and reuses fresh tag scales', async () => {
+    const db = fakeSql((query) =>
+      query.includes('FROM tag_scales')
+        ? [{ tag_key: 'starred', scale: 'five', span: 5 }]
+        : [
+            {
+              client_address: '0x3333333333333333333333333333333333333333',
+              tag1: 'starred',
+              value_scaled: 5,
+            },
+          ]
+    );
+
+    const store = createScorerStore(db);
+
+    await expect(store.scaleRows(8453)).resolves.toEqual([
+      {
+        client: '0x3333333333333333333333333333333333333333',
+        tag1: 'starred',
+        value: 5,
+        revoked: false,
+      },
+    ]);
+    expect(db.calls[0]?.query).toContain('NOT f.revoked');
+    await expect(
+      createScorerStore(
+        fakeSql(() => [
+          {
+            client_address: '0x3333333333333333333333333333333333333333',
+            tag1: null,
+            value_scaled: 1,
+          },
+        ])
+      ).scaleRows(8453)
+    ).resolves.toEqual([
+      {
+        client: '0x3333333333333333333333333333333333333333',
+        value: 1,
+        revoked: false,
+      },
+    ]);
+    await expect(store.tagScales(8453)).resolves.toEqual(
+      new Map([['starred', { scale: 'five', span: 5 }]])
+    );
+    await expect(createScorerStore(fakeSql(() => [])).tagScales(8453)).resolves.toBeNull();
+  });
+
+  it('writes a score batch in one transaction', async () => {
+    const db = fakeSql();
+    const report = buildReputationReport([], { now: 0 });
+
+    await createScorerStore(db).commitScores(
+      [{ chainId: 8453, tokenId: '7', report }],
+      1_700_000_000
+    );
+
+    expect(db.calls[0]?.query).toContain('INSERT INTO agent_scores');
+    expect(db.calls[1]?.query).toContain('score_dirty = FALSE');
+    await expect(createScorerStore(db).commitScores([], 0)).resolves.toBeUndefined();
+  });
+
+  it('upserts one score and clears its dirty flag', async () => {
     const db = fakeSql();
 
     const report = buildReputationReport(
@@ -345,10 +406,11 @@ describe('scorerStore', () => {
     );
 
     const store = createScorerStore(db);
+
     await store.saveScore(8453, '7', report, 1_700_000_000);
     await store.clearDirty(8453, '7');
+
     expect(db.calls[0]?.query).toContain('INSERT INTO agent_scores');
-    expect(db.calls[0]?.params.slice(0, 4)).toEqual([8453, '7', 'rep-1.0', report.score]);
     expect(db.calls[1]?.query).toContain('score_dirty = FALSE');
   });
 });

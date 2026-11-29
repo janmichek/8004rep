@@ -4,7 +4,7 @@ import { createApp } from '../server/app';
 import { createTtlCache } from '../server/cache';
 
 // Preview and production deployments run the API as a Vercel Node.js Function.
-// A warm instance keeps 8004scan pages for a minute; the CDN holds them longer.
+// A warm instance keeps owned list pages for a minute; the CDN holds them longer.
 export const config = { runtime: 'nodejs' };
 
 const app = createApp({

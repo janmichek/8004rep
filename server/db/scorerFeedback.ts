@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ScaleRow, TagScale } from '../../shared/reputation';
 import { scatterResponses } from './agentRows';
 import type { ScoreFeedbackRow } from '../indexer/scorer';
 import type { Sql } from './client';
@@ -43,6 +44,61 @@ function feedbackRow(parsed: z.infer<typeof feedbackRowSchema>): ScoreFeedbackRo
     txHash: parsed.tx_hash,
     responses: [],
   };
+}
+
+const SCALE_VALUES = `SELECT f.client_address, f.tag1, f.value_scaled
+  FROM feedbacks f
+  JOIN agents a ON a.chain_id = f.chain_id AND a.token_id = f.token_id
+  WHERE f.chain_id = $1
+    AND NOT f.revoked
+    AND lower(f.client_address) IS DISTINCT FROM lower(COALESCE(a.owner, ''))
+    AND lower(f.client_address) IS DISTINCT FROM lower(COALESCE(a.agent_wallet, ''))`;
+
+const CURRENT_SCALES = `SELECT tag_key, scale, span
+  FROM tag_scales
+  WHERE chain_id = $1
+    AND COALESCE((SELECT MAX(created_at) FROM feedbacks WHERE chain_id = $1), 0)::numeric
+      <= (SELECT EXTRACT(EPOCH FROM MAX(updated_at)) FROM tag_scales WHERE chain_id = $1)`;
+
+const SCALE_VALUE = z.object({
+  client_address: z.string(),
+  tag1: z.string().nullable(),
+  value_scaled: z.number(),
+});
+
+const SAVED_SCALE = z.object({
+  tag_key: z.string(),
+  scale: z.enum(['binary', 'unit', 'five', 'ten', 'hundred', 'signed', 'unbounded']),
+  span: z.coerce.number(),
+});
+
+export async function scaleRows(db: Sql, chainId: number): Promise<ScaleRow[]> {
+  const rows = await db.query(SCALE_VALUES, [chainId]);
+
+  return rows.map((row) => {
+    const parsed = SCALE_VALUE.parse(row);
+
+    const scale: ScaleRow = {
+      client: parsed.client_address,
+      value: parsed.value_scaled,
+      revoked: false,
+    };
+
+    if (parsed.tag1) scale.tag1 = parsed.tag1;
+
+    return scale;
+  });
+}
+
+export async function currentTagScales(
+  db: Sql,
+  chainId: number
+): Promise<ReadonlyMap<string, TagScale> | null> {
+  const rows = z.array(SAVED_SCALE).parse(await db.query(CURRENT_SCALES, [chainId]));
+
+  if (rows.length === 0) return null;
+
+  return new Map(rows.map((row) => [row.tag_key, { scale: row.scale, span: row.span }]));
 }
 
 export async function chainFeedback(

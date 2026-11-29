@@ -11,7 +11,7 @@ import {
   type ChunkState,
 } from './chunker';
 import { rewindIfNeeded, startCursor } from './reorg';
-import { cachedBlock, type BlockCache } from './blocks';
+import { cachedBlock, createBlockCache, type BlockCache } from './blocks';
 import { decodeLogs } from './decodeLogs';
 import type { ChainRpc, IndexerStore, RawLog } from './types';
 
@@ -201,7 +201,7 @@ export async function syncChain(options: SyncOptions): Promise<SyncResult> {
   const stored = await store.getCursor(chain.chainId);
   const cursor = startCursor(chain, stored);
   const reorg = await rewindIfNeeded({ chain, cursor, rpc, store });
-  const cache: BlockCache = new Map();
+  const cache: BlockCache = createBlockCache();
 
   const result = await syncLoop({
     options,

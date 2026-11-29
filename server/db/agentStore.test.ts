@@ -232,6 +232,16 @@ describe('networkStore', () => {
 
     expect(base?.headBlock).toBe(10_500);
     expect(base?.lagBlocks).toBe(500);
+    expect(base?.indexed).toBe(true);
+  });
+
+  it('marks a chain unindexed when the cursor lags the head', async () => {
+    const db = fakeSql(() => [{ ...CURSOR, head_block: '20000' }]);
+    const networks = await createNetworkStore(db).listNetworks();
+    const base = networks.find((network) => network.chainId === 8453);
+
+    expect(base?.lagBlocks).toBe(10_000);
+    expect(base?.indexed).toBe(false);
   });
 
   it('returns nulls for a chain without a cursor', async () => {

@@ -45,14 +45,14 @@ export function AgentList({
               label="Score"
               numeric
               active={scoreSort}
-              text="8004scan leaderboard score. The rep-1.0 report is on the agent page."
+              text="rep-1.0 score. Open the agent for the full report."
               onSort={() => onSort('score')}
             />
             <SortHeader
               label="Feedback"
               numeric
               active={feedbackSort}
-              text="Feedback count reported by 8004scan."
+              text="Feedback rows stored for this agent."
               onSort={() => onSort('feedback')}
             />
             <th>Owner</th>

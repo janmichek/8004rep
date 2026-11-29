@@ -3,7 +3,13 @@ import type { ReputationReport, TagScale } from '../../shared/reputation';
 import type { ScorableAgent, ScorerStore } from '../indexer/scorer';
 import type { Sql } from './client';
 import { agentRowSchema } from './rowSchemas';
-import { chainFeedback, feedbackForAgent, feedbackForAgents } from './scorerFeedback';
+import {
+  chainFeedback,
+  currentTagScales,
+  feedbackForAgent,
+  feedbackForAgents,
+  scaleRows,
+} from './scorerFeedback';
 
 const DIRTY_AGENTS = `SELECT chain_id, token_id, owner, agent_wallet
   FROM agents
@@ -84,6 +90,8 @@ export function createScorerStore(db: Sql): ScorerStore {
     },
 
     chainFeedback: (chainId) => chainFeedback(db, chainId),
+    scaleRows: (chainId) => scaleRows(db, chainId),
+    tagScales: (chainId) => currentTagScales(db, chainId),
 
     async dirtyAgents(chainId, limit): Promise<ScorableAgent[]> {
       const rows = await db.query(DIRTY_AGENTS, [chainId, limit]);
@@ -117,6 +125,23 @@ export function createScorerStore(db: Sql): ScorerStore {
         'UPDATE agents SET score_dirty = FALSE WHERE chain_id = $1 AND token_id = $2',
         [chainId, tokenId]
       );
+    },
+
+    async commitScores(entries, scoredAt): Promise<void> {
+      if (entries.length === 0) return;
+
+      await db.transaction(async (tx) => {
+        for (const entry of entries) {
+          await tx.query(
+            UPSERT_SCORE,
+            scoreParams(entry.chainId, entry.tokenId, entry.report, scoredAt)
+          );
+          await tx.query(
+            'UPDATE agents SET score_dirty = FALSE WHERE chain_id = $1 AND token_id = $2',
+            [entry.chainId, entry.tokenId]
+          );
+        }
+      });
     },
 
     async staleAgents(limit): Promise<ScorableAgent[]> {
