@@ -3,6 +3,7 @@ import type { ChainInfo } from '../../../lib/explorer';
 import { formatNumber, formatSigned, shortAddress } from '../../../lib/explorer';
 import type { ReviewerInsight } from '../../../lib/explorer/data/reviewerInsights';
 import { AddressIdenticon } from '../../marks/AddressIdenticon';
+import { Hint } from '../Hint';
 import { ReviewerElsewhereCell } from './ReviewerElsewhereCell';
 import { ReviewerFlagsCell } from './ReviewerFlagsCell';
 import { ReviewerScoreCell } from './ReviewerScoreCell';
@@ -51,15 +52,16 @@ export function ReviewerRowView({ row, rows, chain, self, insight, loading }: Pr
       }}
     >
       <td className="nowrap">
-        <Link
-          to="/reviewers/$slug/$address"
-          params={{ slug: chain.slug, address: row.client }}
-          className="address-mark mono"
-          title={row.client}
-        >
-          <AddressIdenticon address={row.client} />
-          {shortAddress(row.client)}
-        </Link>
+        <Hint text={row.client} plain>
+          <Link
+            to="/reviewers/$slug/$address"
+            params={{ slug: chain.slug, address: row.client }}
+            className="address-mark mono"
+          >
+            <AddressIdenticon address={row.client} />
+            {shortAddress(row.client)}
+          </Link>
+        </Hint>
         {self.some((address) => address.toLowerCase() === row.client.toLowerCase()) ? (
           <span className="chip bad">agent itself</span>
         ) : null}

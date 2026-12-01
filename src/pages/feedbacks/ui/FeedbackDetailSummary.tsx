@@ -7,7 +7,7 @@ import {
   txExplorerUrl,
 } from '../../../shared/lib/explorer';
 import type { ChainInfo, Feedback } from '../../../shared/lib/explorer';
-import { AddressIdenticon, FeedbackNote } from '../../../shared/ui';
+import { AddressIdenticon, FeedbackNote, Hint } from '../../../shared/ui';
 import { evidenceUrl } from '../../../shared/ui';
 import { FeedbackRepliesList } from './FeedbackRepliesList';
 
@@ -33,8 +33,10 @@ function endpointRow(endpoint: string | undefined) {
   return (
     <>
       <dt>Endpoint</dt>
-      <dd className="ellipsis" title={endpoint}>
-        {endpoint}
+      <dd>
+        <Hint text={endpoint} plain>
+          <span className="ellipsis">{endpoint}</span>
+        </Hint>
       </dd>
     </>
   );
@@ -44,9 +46,11 @@ function whenValue(createdAt: number | undefined) {
   if (!createdAt) return <span className="muted">Unknown</span>;
 
   return (
-    <span title={formatDate(createdAt)}>
-      {formatDate(createdAt)} · {formatTimeline(createdAt)}
-    </span>
+    <Hint text={formatDate(createdAt)} plain>
+      <span>
+        {formatDate(createdAt)} · {formatTimeline(createdAt)}
+      </span>
+    </Hint>
   );
 }
 
@@ -71,15 +75,16 @@ export function FeedbackDetailSummary({ slug, chain, row }: Props) {
       <dl>
         <dt>Reviewer</dt>
         <dd>
-          <Link
-            to="/reviewers/$slug/$address"
-            params={{ slug, address: row.client }}
-            className="address-mark mono"
-            title={row.client}
-          >
-            <AddressIdenticon address={row.client} />
-            {shortAddress(row.client)}
-          </Link>
+          <Hint text={row.client} plain>
+            <Link
+              to="/reviewers/$slug/$address"
+              params={{ slug, address: row.client }}
+              className="address-mark mono"
+            >
+              <AddressIdenticon address={row.client} />
+              {shortAddress(row.client)}
+            </Link>
+          </Hint>
         </dd>
         <dt>Value</dt>
         <dd>

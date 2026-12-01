@@ -3,6 +3,7 @@ import type { ChainInfo } from '../../../lib/explorer';
 import { MIN_NONCE } from '../../../lib/explorer/data/txChecks';
 import type { ReviewerInsight } from '../../../lib/explorer/data/reviewerInsights';
 import { AddressIdenticon } from '../../marks/AddressIdenticon';
+import { Hint } from '../Hint';
 import { Skeleton } from '../Skeleton';
 
 type Props = {
@@ -15,9 +16,9 @@ function nonceChip(nonce: number) {
   if (nonce >= MIN_NONCE) return <span>{nonce} tx</span>;
 
   return (
-    <span className="chip warn" title={`Transactions sent; under ${MIN_NONCE} is a fresh wallet`}>
-      {nonce} tx
-    </span>
+    <Hint text={`Transactions sent; under ${MIN_NONCE} is a fresh wallet`} plain>
+      <span className="chip warn">{nonce} tx</span>
+    </Hint>
   );
 }
 
@@ -31,16 +32,20 @@ function fundingLink(chain: ChainInfo, insight: ReviewerInsight) {
   return (
     <>
       {' · from '}
-      <a
-        href={txExplorerUrl(chain, funding.txHash)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="address-mark mono"
-        title={`First funded ${funding.timestamp ? formatDate(funding.timestamp) : ''} by ${funding.funder}`}
+      <Hint
+        text={`First funded ${funding.timestamp ? formatDate(funding.timestamp) : ''} by ${funding.funder}`}
+        plain
       >
-        <AddressIdenticon address={funding.funder} />
-        {shortAddress(funding.funder)}
-      </a>
+        <a
+          href={txExplorerUrl(chain, funding.txHash)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="address-mark mono"
+        >
+          <AddressIdenticon address={funding.funder} />
+          {shortAddress(funding.funder)}
+        </a>
+      </Hint>
     </>
   );
 }

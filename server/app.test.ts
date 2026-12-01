@@ -283,6 +283,8 @@ describe('GET /api/agents', () => {
   });
 
   test('maps a store failure to 503', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
     const app = testApp({
       agentStore: fakeAgentStore({
         async listAgents() {
@@ -295,6 +297,8 @@ describe('GET /api/agents', () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'Agents are unavailable' });
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('/agents'), expect.any(Error));
+    logged.mockRestore();
   });
 });
 

@@ -1,5 +1,6 @@
 import type { Feedback } from '../../lib/explorer/data/types';
 import { evidenceUrl } from './feedbackUrls';
+import { Hint } from './Hint';
 
 export function FeedbackFileCell({ row }: { row: Feedback }) {
   const file = evidenceUrl(row.feedbackURI);
@@ -7,14 +8,11 @@ export function FeedbackFileCell({ row }: { row: Feedback }) {
   return (
     <td className="nowrap">
       {file ? (
-        <a
-          href={file}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Feedback file (off-chain file)"
-        >
-          · file ↗
-        </a>
+        <Hint text="Feedback file (off-chain file)" plain>
+          <a href={file} target="_blank" rel="noopener noreferrer">
+            · file ↗
+          </a>
+        </Hint>
       ) : (
         <span className="muted">—</span>
       )}

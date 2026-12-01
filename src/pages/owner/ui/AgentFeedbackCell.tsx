@@ -1,5 +1,5 @@
 import { formatScore, type ReputationSummary } from '../../../shared/lib/explorer';
-import { Skeleton } from '../../../shared/ui';
+import { Hint, Skeleton } from '../../../shared/ui';
 
 type Props = {
   score: ReputationSummary | undefined;
@@ -18,15 +18,17 @@ function labelFor(score: ReputationSummary | undefined): string | undefined {
 
 export function AgentFeedbackCell({ score, loading }: Props) {
   const label = labelFor(score);
+  const tip = score?.capped ? 'Count and average of the first 200 clients' : undefined;
 
   return (
-    <td
-      className="num"
-      title={score?.capped ? 'Count and average of the first 200 clients' : undefined}
-    >
-      {loading ? <Skeleton width="5.5em" /> : null}
-      {!loading && label !== undefined ? label : null}
-      {!loading && label === undefined ? <span className="muted">—</span> : null}
+    <td className="num">
+      <Hint text={tip} plain>
+        <span>
+          {loading ? <Skeleton width="5.5em" /> : null}
+          {!loading && label !== undefined ? label : null}
+          {!loading && label === undefined ? <span className="muted">—</span> : null}
+        </span>
+      </Hint>
     </td>
   );
 }

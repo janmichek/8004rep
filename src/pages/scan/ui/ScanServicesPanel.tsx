@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import type { ScanAgentDetail } from '../../../shared/lib/explorer';
+import { Hint } from '../../../shared/ui';
 
 type Props = { agent: ScanAgentDetail };
 
@@ -17,15 +18,16 @@ export function ScanServicesPanel({ agent }: Props) {
                 <span className="chip">{service.name}</span>
               </dt>
               <dd>
-                <a
-                  href={service.endpoint}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ellipsis"
-                  title={service.endpoint}
-                >
-                  {service.endpoint}
-                </a>
+                <Hint text={service.endpoint} plain>
+                  <a
+                    href={service.endpoint}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ellipsis"
+                  >
+                    {service.endpoint}
+                  </a>
+                </Hint>
                 {service.version ? <small className="muted"> v{service.version}</small> : null}
               </dd>
             </Fragment>

@@ -3,6 +3,7 @@ import { Bot, LogOut, MessagesSquare, Star } from 'lucide-react';
 import type { Address } from 'viem';
 import { chainById, shortAddress } from '../../lib/explorer';
 import { ChainIcon } from '../marks/ChainIcon';
+import { Hint } from '../explorer/Hint';
 
 type Props = {
   address: Address;
@@ -19,7 +20,9 @@ export function WalletMenuPanel({ address, chainId, slug, onClose, onDisconnect 
     <div className="wallet-menu" role="menu">
       <div className="wallet-menu-head">
         <span className="wallet-menu-label">Signed in</span>
-        <code title={address}>{shortAddress(address)}</code>
+        <Hint text={address} plain>
+          <code>{shortAddress(address)}</code>
+        </Hint>
         {chain ? (
           <span className="wallet-chain">
             <ChainIcon chainId={chain.chainId} name={chain.name} size={14} />

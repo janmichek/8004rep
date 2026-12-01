@@ -12,6 +12,7 @@ import { AgentIdentityCell } from './cells/AgentIdentityCell';
 import { AgentOwnerCell } from './cells/AgentOwnerCell';
 import { AgentScoreCell } from './cells/AgentScoreCell';
 import { AgentServicesCell } from './cells/AgentServicesCell';
+import { Hint } from '../../../shared/ui';
 
 type Props = {
   agent: IndexedAgent;
@@ -77,8 +78,10 @@ export function AgentRow({ agent, chains, pinned }: Props) {
       <AgentScoreCell agent={agent} />
       <td className="num">{agent.feedbackCount}</td>
       <AgentOwnerCell agent={agent} known={known} />
-      <td className="num" title={createdTitle}>
-        {createdAt}
+      <td className="num">
+        <Hint text={createdTitle} plain>
+          <span>{createdAt}</span>
+        </Hint>
       </td>
     </tr>
   );

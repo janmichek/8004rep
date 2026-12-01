@@ -86,8 +86,11 @@ bun run indexer:once      # one pass, useful for backfill/cron
 bun run verify:erc8004    # probe live topic0 hashes on Base and Sepolia
 ```
 
-Environment: `DATABASE_URL`, optional `INDEXER_CHAINS`, `INDEXER_POLL_MS` and
-`INDEXER_RPC_URL_<chainId>` overrides.
+Environment: `DATABASE_URL`, optional `INDEXER_CHAINS` / `INDEXER_PRIMARY_CHAINS`,
+`INDEXER_POLL_MS` (default `5000`), `INDEXER_CHAIN_CONCURRENCY` (default `12`),
+`INDEXER_MAX_CHUNKS` (default `200`), `INDEXER_SKIP_DERIVED`, and
+`INDEXER_RPC_URL_<chainId>` overrides. Compose runs a tip indexer plus an
+`indexer-backfill` worker with disjoint chain sets.
 
 ## Reputation
 

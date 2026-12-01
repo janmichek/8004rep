@@ -24,4 +24,8 @@ export type IndexedAgent = {
   testnet: boolean;
 };
 
-export type IndexedAgentPage = { items: IndexedAgent[]; total: number; hasMore: boolean };
+export type IndexedAgentPage = {
+  items: IndexedAgent[];
+  total?: number | undefined;
+  hasMore: boolean;
+};

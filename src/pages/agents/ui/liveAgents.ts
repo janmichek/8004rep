@@ -2,6 +2,7 @@ import {
   chainById,
   sourceFor,
   type AgentSummary,
+  type ChainInfo,
   type ListOptions,
 } from '../../../shared/lib/explorer';
 import type { IndexedAgent, IndexedAgentPage } from '../../../shared/lib/explorer';
@@ -51,13 +52,30 @@ function withRegistration(indexed: IndexedAgent, agent: AgentSummary): IndexedAg
   return indexed;
 }
 
+type AgentListSource = {
+  listAgents(options: ListOptions): Promise<{
+    items: AgentSummary[];
+    total?: number | undefined;
+    hasMore: boolean;
+  }>;
+};
+
+async function readChain(chain: ChainInfo): Promise<AgentListSource> {
+  const { source } = await sourceFor(chain);
+
+  return source;
+}
+
 /** One page from the chain's subgraph or RPC, used when the index is not fresh. */
-export async function liveAgentPage(query: LiveQuery): Promise<IndexedAgentPage> {
+export async function liveAgentPage(
+  query: LiveQuery,
+  read: (chain: ChainInfo) => Promise<AgentListSource> = readChain
+): Promise<IndexedAgentPage> {
   const chain = chainById(query.chainId);
 
   if (!chain) return { items: [], total: 0, hasMore: false };
 
-  const { source } = await sourceFor(chain);
+  const source = await read(chain);
 
   const options: ListOptions = {
     page: query.page,
@@ -79,5 +97,5 @@ export async function liveAgentPage(query: LiveQuery): Promise<IndexedAgentPage>
     return [indexed];
   });
 
-  return { items, total: page.total ?? items.length, hasMore: page.hasMore };
+  return { items, total: query.rated ? undefined : page.total, hasMore: page.hasMore };
 }

@@ -18,7 +18,7 @@ const SCHEMA_MIGRATIONS = `CREATE TABLE IF NOT EXISTS schema_migrations (
 
 /** Reads `NNNN_name.sql` files in lexical order; the version is the file name. */
 export async function loadMigrations(dir: string = DEFAULT_DIR): Promise<Migration[]> {
-  const names = (await readdir(dir)).filter((name) => name.endsWith('.sql')).toSorted();
+  const names = (await readdir(dir)).filter((name) => /^\d{4}_.+\.sql$/.test(name)).toSorted();
 
   return Promise.all(
     names.map(async (version) => ({ version, sql: await readFile(join(dir, version), 'utf8') }))

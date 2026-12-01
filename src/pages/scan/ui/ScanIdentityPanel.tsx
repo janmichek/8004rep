@@ -1,5 +1,5 @@
 import { formatDate, shortAddress, type ScanAgentDetail } from '../../../shared/lib/explorer';
-import { AddressIdenticon } from '../../../shared/ui';
+import { AddressIdenticon, Hint } from '../../../shared/ui';
 
 type Props = { agent: ScanAgentDetail };
 
@@ -11,9 +11,11 @@ export function ScanIdentityPanel({ agent }: Props) {
         <dt>Owner</dt>
         <dd>
           {agent.owner ? (
-            <span className="address-mark mono" title={agent.owner}>
-              <AddressIdenticon address={agent.owner} /> {shortAddress(agent.owner)}
-            </span>
+            <Hint text={agent.owner} plain>
+              <span className="address-mark mono">
+                <AddressIdenticon address={agent.owner} /> {shortAddress(agent.owner)}
+              </span>
+            </Hint>
           ) : (
             <span className="muted">—</span>
           )}
@@ -21,9 +23,11 @@ export function ScanIdentityPanel({ agent }: Props) {
         <dt>Agent wallet</dt>
         <dd>
           {agent.agentWallet ? (
-            <span className="address-mark mono" title={agent.agentWallet}>
-              <AddressIdenticon address={agent.agentWallet} /> {shortAddress(agent.agentWallet)}
-            </span>
+            <Hint text={agent.agentWallet} plain>
+              <span className="address-mark mono">
+                <AddressIdenticon address={agent.agentWallet} /> {shortAddress(agent.agentWallet)}
+              </span>
+            </Hint>
           ) : (
             <span className="muted">not set</span>
           )}

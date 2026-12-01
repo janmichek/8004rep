@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { shortAddress, type ChainInfo } from '../../../shared/lib/explorer';
-import { AddressIdenticon } from '../../../shared/ui';
+import { AddressIdenticon, Hint } from '../../../shared/ui';
 
 type Props = {
   owner: string | null;
@@ -18,15 +18,16 @@ export function AgentOwnerCell({ owner, chain }: Props) {
 
   return (
     <td>
-      <Link
-        to="/owners/$slug/$address"
-        params={{ slug: chain.slug, address: owner }}
-        className="address-mark mono"
-        title={owner}
-      >
-        <AddressIdenticon address={owner} />
-        {shortAddress(owner)}
-      </Link>
+      <Hint text={owner} plain>
+        <Link
+          to="/owners/$slug/$address"
+          params={{ slug: chain.slug, address: owner }}
+          className="address-mark mono"
+        >
+          <AddressIdenticon address={owner} />
+          {shortAddress(owner)}
+        </Link>
+      </Hint>
     </td>
   );
 }

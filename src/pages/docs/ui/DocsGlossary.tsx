@@ -1,4 +1,5 @@
 import { GLOSSARY_GROUPS } from '../../../shared/lib/explorer';
+import { Hint } from '../../../shared/ui';
 import { DocsSectionHead } from './DocsSectionHead';
 
 export function DocsGlossary() {
@@ -11,9 +12,9 @@ export function DocsGlossary() {
             {group.entries.map((entry) => (
               <div key={entry.id} id={entry.id} className="docs-glossary-item">
                 <dt>
-                  <a href={`#${entry.id}`} title={`Link to ${entry.name}`}>
-                    {entry.name}
-                  </a>
+                  <Hint text={`Link to ${entry.name}`} plain>
+                    <a href={`#${entry.id}`}>{entry.name}</a>
+                  </Hint>
                 </dt>
                 <dd>
                   {entry.summary}

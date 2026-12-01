@@ -101,4 +101,24 @@ describe('useChainLoad', () => {
     expect(result.current.values[fastChain!.chainId]).toBe(2);
     expect(result.current.values[slowChain!.chainId]).toBe(2);
   });
+
+  it('does not publish another namespace from the chain cache', async () => {
+    const shared = { all: true, chains: [fastChain!], key: 'namespace-shared' };
+    const owners = renderHook(() =>
+      useChainLoad(shared, async () => ['owner-row'], true, 'owners')
+    );
+
+    await waitFor(() => expect(owners.result.current.loading).toBe(false));
+    expect(owners.result.current.values[fastChain!.chainId]).toEqual(['owner-row']);
+
+    const pending = deferred<{ items: number[] }>();
+    const feed = renderHook(() => useChainLoad(shared, () => pending.promise, true, 'feed'));
+
+    await waitFor(() => expect(feed.result.current.loading).toBe(true));
+    expect(feed.result.current.values[fastChain!.chainId]).toBeUndefined();
+
+    pending.resolve({ items: [1] });
+    await waitFor(() => expect(feed.result.current.loading).toBe(false));
+    expect(feed.result.current.values[fastChain!.chainId]).toEqual({ items: [1] });
+  });
 });

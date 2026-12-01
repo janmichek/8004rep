@@ -14,7 +14,8 @@ export function createNetworksRoutes(store: NetworkStore): Hono {
       c.header('cache-control', CACHE_CONTROL);
 
       return c.json(networks);
-    } catch {
+    } catch (error) {
+      console.error('GET /networks failed', error);
       c.header('cache-control', NO_STORE);
 
       return c.json({ error: 'Networks are unavailable' }, 503);
@@ -42,7 +43,8 @@ export function createNetworksRoutes(store: NetworkStore): Hono {
       c.header('cache-control', CACHE_CONTROL);
 
       return c.json(stats);
-    } catch {
+    } catch (error) {
+      console.error('GET /networks/:chainId/stats failed', error);
       c.header('cache-control', NO_STORE);
 
       return c.json({ error: 'Networks are unavailable' }, 503);

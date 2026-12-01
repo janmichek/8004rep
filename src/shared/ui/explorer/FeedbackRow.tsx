@@ -8,6 +8,7 @@ import { FeedbackRepliesCell } from './FeedbackRepliesCell';
 import { FeedbackReviewerCell } from './FeedbackReviewerCell';
 import { FeedbackTagsCell } from './FeedbackTagsCell';
 import { FeedbackValueCell } from './FeedbackValueCell';
+import { Hint } from './Hint';
 import type { ListRow } from './feedbackListTypes';
 
 type Props = {
@@ -23,16 +24,18 @@ function whenCell(createdAt: number | undefined) {
   if (createdAt) {
     return (
       <td className="nowrap">
-        <span title={formatDate(createdAt)}>{formatTimeline(createdAt)}</span>
+        <Hint text={formatDate(createdAt)} plain>
+          <span>{formatTimeline(createdAt)}</span>
+        </Hint>
       </td>
     );
   }
 
   return (
     <td className="nowrap">
-      <span className="muted" title="Older than the log scan window, or the source has no dates">
-        —
-      </span>
+      <Hint text="Older than the log scan window, or the source has no dates" plain>
+        <span className="muted">—</span>
+      </Hint>
     </td>
   );
 }

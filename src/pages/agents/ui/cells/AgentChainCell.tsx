@@ -1,5 +1,5 @@
 import type { IndexedAgent } from '../../../../shared/lib/explorer';
-import { ChainIcon } from '../../../../shared/ui';
+import { ChainIcon, Hint } from '../../../../shared/ui';
 import type { Network } from '@shared/schemas';
 
 type Props = {
@@ -12,9 +12,9 @@ export function AgentChainCell({ agent, chain }: Props) {
     <td>
       <span className="chain-cell">
         <ChainIcon chainId={agent.chainId} name={chain?.name} size={14} />
-        <span className="chain-name" title={chain?.name}>
-          {chain?.name ?? `Chain ${agent.chainId}`}
-        </span>
+        <Hint text={chain?.name} plain>
+          <span className="chain-name">{chain?.name ?? `Chain ${agent.chainId}`}</span>
+        </Hint>
       </span>
     </td>
   );

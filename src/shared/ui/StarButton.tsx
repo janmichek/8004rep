@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from 'react';
 import { toggleStar, useIsStarred, useWallet, type StarKind } from '../lib/explorer';
+import { Hint } from './explorer/Hint';
 import { SignInPrompt } from './wallet/SignInPrompt';
 
 type Props = {
@@ -58,6 +59,7 @@ export function StarButton({ kind, chainId, id, label, image, variant = 'label' 
   const [prompt, setPrompt] = useState(false);
   const className = starClass(on, signedIn);
   const labelClassName = starLabelClass(on, signedIn);
+  const tip = shortTitle(signedIn, on);
 
   function onToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
@@ -74,29 +76,31 @@ export function StarButton({ kind, chainId, id, label, image, variant = 'label' 
   }
 
   const icon = (
-    <button
-      type="button"
-      className={className}
-      aria-pressed={on}
-      aria-label={titleFor(signedIn, on, label)}
-      title={shortTitle(signedIn, on)}
-      onClick={onToggle}
-    >
-      ★
-    </button>
+    <Hint text={tip} plain>
+      <button
+        type="button"
+        className={className}
+        aria-pressed={on}
+        aria-label={titleFor(signedIn, on, label)}
+        onClick={onToggle}
+      >
+        ★
+      </button>
+    </Hint>
   );
 
   const text = (
-    <button
-      type="button"
-      className={labelClassName}
-      aria-pressed={on}
-      aria-label={titleFor(signedIn, on, label)}
-      title={shortTitle(signedIn, on)}
-      onClick={onToggle}
-    >
-      <span aria-hidden="true">{on ? '★' : '☆'}</span> {on ? 'Starred' : 'Star'}
-    </button>
+    <Hint text={tip} plain>
+      <button
+        type="button"
+        className={labelClassName}
+        aria-pressed={on}
+        aria-label={titleFor(signedIn, on, label)}
+        onClick={onToggle}
+      >
+        <span aria-hidden="true">{on ? '★' : '☆'}</span> {on ? 'Starred' : 'Star'}
+      </button>
+    </Hint>
   );
 
   return (

@@ -1,12 +1,13 @@
+import { Hint } from '../../../shared/ui';
 import type { GuideMetric } from './docsTypes';
 
 export function DocsMetricCard({ metric }: { metric: GuideMetric }) {
   return (
     <article id={metric.id} className="docs-metric">
       <h3>
-        <a href={`#${metric.id}`} title={`Link to ${metric.name}`}>
-          {metric.name}
-        </a>
+        <Hint text={`Link to ${metric.name}`} plain>
+          <a href={`#${metric.id}`}>{metric.name}</a>
+        </Hint>
       </h3>
       <p>{metric.summary}</p>
       {metric.rule ? <p className="docs-rule">{metric.rule}</p> : null}

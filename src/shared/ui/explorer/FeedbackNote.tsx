@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { resolveFeedbackText } from '../../lib/explorer/data/metadata';
+import { Hint } from './Hint';
 
 type Loaded = { uri: string; text?: string | undefined; settled: boolean };
 
@@ -54,9 +55,11 @@ export function FeedbackNote({ uri }: { uri: string }) {
 
   if (current?.text) {
     return (
-      <span ref={holder} className="ellipsis" title={current.text}>
-        “{current.text}”
-      </span>
+      <Hint text={current.text} plain>
+        <span ref={holder} className="ellipsis">
+          “{current.text}”
+        </span>
+      </Hint>
     );
   }
 

@@ -16,12 +16,12 @@ describe('WalletMenu', () => {
   test('reports a missing provider after a connect attempt', async () => {
     renderWithProviders(<WalletMenu activeSlug="base" />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Connect wallet' }));
+    const button = screen.getByRole('button', { name: 'Connect wallet' });
+    fireEvent.click(button);
+    fireEvent.focus(button);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Connect wallet' }).getAttribute('title')).toBe(
-        'No browser wallet detected'
-      );
+      expect(screen.getByRole('tooltip').textContent).toBe('No browser wallet detected');
     });
   });
 

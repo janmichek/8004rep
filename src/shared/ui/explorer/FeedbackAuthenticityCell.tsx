@@ -16,9 +16,9 @@ export function FeedbackAuthenticityCell({ stats }: { stats: RowStats | undefine
           </span>
         </Hint>
       ) : (
-        <span className="muted" title="Only scored ratings enter the Filtered score">
-          not scored
-        </span>
+        <Hint text="Only scored ratings enter the Filtered score" plain>
+          <span className="muted">not scored</span>
+        </Hint>
       )}
       {stats.flags.map((flag) =>
         flag === 'revoked' ? null : (

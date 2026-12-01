@@ -51,15 +51,16 @@ export function NetworkSuspects({ rows, chain }: { rows: SuspectReviewer[]; chai
           {sorted.slice(0, 50).map((row) => (
             <tr key={row.client} className="row-link" role="link" tabIndex={0}>
               <td>
-                <Link
-                  to="/reviewers/$slug/$address"
-                  params={{ slug: chain.slug, address: row.client }}
-                  className="address-mark mono"
-                  title={row.client}
-                >
-                  <AddressIdenticon address={row.client} />
-                  {shortAddress(row.client)}
-                </Link>
+                <Hint text={row.client} plain>
+                  <Link
+                    to="/reviewers/$slug/$address"
+                    params={{ slug: chain.slug, address: row.client }}
+                    className="address-mark mono"
+                  >
+                    <AddressIdenticon address={row.client} />
+                    {shortAddress(row.client)}
+                  </Link>
+                </Hint>
               </td>
               <td className="num">{row.rows}</td>
               <td className="num">{row.agents}</td>

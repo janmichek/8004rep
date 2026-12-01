@@ -22,7 +22,8 @@ export function createFeedbackRoutes(store: FeedbackStore): Hono {
       c.header('cache-control', CACHE_CONTROL);
 
       return c.json(page);
-    } catch {
+    } catch (error) {
+      console.error('GET /feedbacks failed', error);
       c.header('cache-control', NO_STORE);
 
       return c.json({ error: 'Feedback is unavailable' }, 503);

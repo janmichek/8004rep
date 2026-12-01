@@ -9,6 +9,7 @@ import {
   shortAddress,
   useWallet,
 } from '../../lib/explorer';
+import { Hint } from '../explorer/Hint';
 import { AddressIdenticon } from '../marks/AddressIdenticon';
 import { useDismiss } from '../useDismiss';
 import { WalletMenuPanel } from './WalletMenuPanel';
@@ -39,19 +40,20 @@ export function WalletMenu({ activeSlug }: Props) {
 
   if (!wallet.address) {
     return (
-      <button
-        type="button"
-        className="wallet-btn wallet-connect"
-        aria-label="Connect wallet"
-        disabled={wallet.status === 'connecting'}
-        title={wallet.error ?? 'Connect a wallet'}
-        onClick={() => {
-          void connectWallet();
-        }}
-      >
-        <Wallet size={15} aria-hidden="true" />
-        <span>{wallet.status === 'connecting' ? 'Connecting…' : 'Connect wallet'}</span>
-      </button>
+      <Hint text={wallet.error ?? 'Connect a wallet'} plain>
+        <button
+          type="button"
+          className="wallet-btn wallet-connect"
+          aria-label="Connect wallet"
+          disabled={wallet.status === 'connecting'}
+          onClick={() => {
+            void connectWallet();
+          }}
+        >
+          <Wallet size={15} aria-hidden="true" />
+          <span>{wallet.status === 'connecting' ? 'Connecting…' : 'Connect wallet'}</span>
+        </button>
+      </Hint>
     );
   }
 

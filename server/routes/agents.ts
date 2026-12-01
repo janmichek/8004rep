@@ -41,7 +41,8 @@ async function agentResponse<T extends object>(
     c.header('cache-control', CACHE_CONTROL);
 
     return c.json(value);
-  } catch {
+  } catch (error) {
+    console.error('GET /agents/:chainId/:tokenId failed', error);
     c.header('cache-control', NO_STORE);
 
     return c.json({ error: 'Agents are unavailable' }, 503);
@@ -76,7 +77,8 @@ export function createAgentsRoutes(store: AgentStore, cache?: TtlCache<AgentPage
       c.header('cache-control', CACHE_CONTROL);
 
       return c.json(page);
-    } catch {
+    } catch (error) {
+      console.error('GET /agents failed', error);
       c.header('cache-control', NO_STORE);
 
       return c.json({ error: 'Agents are unavailable' }, 503);

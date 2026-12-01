@@ -26,7 +26,8 @@ export function useOwnersWindow(slug: string) {
 
       return loadAgentWindow(source);
     },
-    status.isFetched && !indexed.isFetching && indexed.data == null
+    status.isFetched && !indexed.isFetching && indexed.data == null,
+    'owners'
   );
 
   const owners = useMemo(

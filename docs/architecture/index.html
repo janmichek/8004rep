@@ -1,0 +1,1718 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>8004rep architecture</title>
+    <meta
+      name="description"
+      content="How a roster read and an indexer pass move through the 8004rep API, PostgreSQL, Docker, and Vercel."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Hallmark, v2.0.0
+       * shape: app screen
+       * genre: modern-minimal
+       * theme: Blueprint (picked for an architecture drawing)
+       * posture: drenched
+       * blueprint: cyanotype
+       * critique: the sheet is the path, and the selected step carries the only paragraph
+       * signature: a packet that walks the path and can be paused
+       */
+      :root {
+        --color-paper: oklch(35% 0.105 256);
+        --color-paper-2: oklch(31% 0.1 257);
+        --color-paper-3: oklch(26.5% 0.095 258);
+        --color-ink: oklch(97% 0.012 240);
+        --color-ink-2: oklch(90% 0.025 242);
+        --color-muted: oklch(80% 0.045 244);
+        --color-rule: oklch(93% 0.02 240 / 0.85);
+        --color-rule-2: oklch(93% 0.02 240 / 0.32);
+        --color-grid: oklch(97% 0.01 240 / 0.09);
+        --color-clear: oklch(35% 0.105 256 / 0);
+        --color-accent: oklch(97% 0.012 240);
+        --color-accent-ink: oklch(33% 0.105 256);
+        --color-focus: oklch(97% 0.012 240);
+        --font-display: 'Chakra Petch', ui-sans-serif, sans-serif;
+        --font-body: 'IBM Plex Sans', ui-sans-serif, sans-serif;
+        --font-outlier: 'IBM Plex Mono', ui-monospace, monospace;
+        --text-s: 0.875rem;
+        --text-m: 1rem;
+        --text-l: 1.2rem;
+        --text-xl: 1.44rem;
+        --text-2xl: 1.728rem;
+        --space-3xs: 2px;
+        --space-2xs: 4px;
+        --space-xs: 8px;
+        --space-sm: 12px;
+        --space-md: 16px;
+        --space-lg: 24px;
+        --space-xl: 40px;
+        --space-2xl: 64px;
+        --space-3xl: 96px;
+        --rule-hair: 1px;
+        --rule-heavy: 2px;
+        --control: 40px;
+        --dur-micro: 120ms;
+        --dur-short: 220ms;
+        --dur-long: 420ms;
+        --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+        --tracking-display: -0.012em;
+        --sheet: 72rem;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        overflow-x: clip;
+        margin: 0;
+        background: var(--color-paper);
+        color: var(--color-ink);
+        color-scheme: dark;
+        scrollbar-color: var(--color-rule) var(--color-paper-3);
+      }
+
+      ::selection {
+        background: var(--color-ink);
+        color: var(--color-accent-ink);
+      }
+
+      body {
+        font-family: var(--font-body);
+        font-size: var(--text-m);
+        font-weight: 400;
+        font-synthesis: none;
+        line-height: 1.55;
+        text-wrap: pretty;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        letter-spacing: var(--tracking-display);
+        text-wrap: balance;
+        overflow-wrap: break-word;
+        min-width: 0;
+      }
+
+      h1,
+      h2 {
+        text-transform: uppercase;
+        line-height: 1.05;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: var(--text-2xl);
+        max-width: 22ch;
+      }
+
+      h2 {
+        margin: 0 0 var(--space-lg);
+        font-size: var(--text-xl);
+        max-width: 28ch;
+      }
+
+      h3 {
+        margin: 0 0 var(--space-sm);
+        font-size: var(--text-l);
+        line-height: 1.15;
+        max-width: 32ch;
+      }
+
+      p {
+        margin: 0 0 var(--space-md);
+      }
+
+      p:last-child {
+        margin-bottom: 0;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      code,
+      .num,
+      .file,
+      .count {
+        font-family: var(--font-outlier);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      code {
+        font-size: 0.95em;
+      }
+
+      :focus {
+        outline: none;
+      }
+
+      :focus-visible {
+        outline: var(--rule-heavy) solid var(--color-focus);
+        outline-offset: var(--space-2xs);
+        transition: none;
+      }
+
+      .shell {
+        width: min(var(--sheet), calc(100% - 2 * var(--space-lg)));
+        margin-inline: auto;
+        padding-block: var(--space-lg) var(--space-2xl);
+      }
+
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-md);
+        margin-bottom: var(--space-xl);
+        padding-bottom: var(--space-md);
+        border-bottom: var(--rule-hair) solid var(--color-rule);
+      }
+
+      .mark {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: var(--text-l);
+        letter-spacing: var(--tracking-display);
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+
+      .tablist {
+        display: flex;
+        gap: var(--space-xs);
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      .tablist button {
+        flex: none;
+        white-space: nowrap;
+        min-height: var(--control);
+        padding: var(--space-xs) var(--space-md);
+        border: 0;
+        border-bottom: var(--rule-heavy) solid var(--color-clear);
+        background: var(--color-clear);
+        color: var(--color-ink-2);
+        font: 500 var(--text-s) var(--font-body);
+        cursor: pointer;
+        transition:
+          color var(--dur-micro) var(--ease-out),
+          border-color var(--dur-micro) var(--ease-out);
+      }
+
+      .tablist button:hover {
+        color: var(--color-ink);
+      }
+
+      .tablist button[aria-selected='true'] {
+        color: var(--color-ink);
+        border-bottom-color: var(--color-ink);
+      }
+
+      .lede {
+        max-width: 62ch;
+        margin-top: var(--space-md);
+        color: var(--color-ink-2);
+      }
+
+      .story + .story {
+        margin-top: var(--space-3xl);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-xs);
+        margin-bottom: var(--space-lg);
+      }
+
+      .controls button {
+        min-height: var(--control);
+        padding: var(--space-xs) var(--space-md);
+        border: var(--rule-hair) solid var(--color-rule);
+        background: var(--color-paper-2);
+        color: var(--color-ink);
+        font: 500 var(--text-s) var(--font-body);
+        cursor: pointer;
+        transition:
+          background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out);
+      }
+
+      .controls button:hover {
+        border-color: var(--color-ink);
+      }
+
+      .controls button:active {
+        background: var(--color-ink);
+        color: var(--color-accent-ink);
+      }
+
+      .controls button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .play {
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+        border-color: var(--color-accent);
+      }
+
+      .play:hover {
+        background: var(--color-ink-2);
+        color: var(--color-accent-ink);
+      }
+
+      .count {
+        margin: 0;
+        margin-inline-start: auto;
+        color: var(--color-muted);
+        font-size: var(--text-s);
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: var(--space-xl);
+        align-items: start;
+      }
+
+      .drawing {
+        --y: 0px;
+        --progress: 0;
+        position: relative;
+        display: grid;
+        gap: var(--space-xs);
+        padding: var(--space-md);
+        padding-inline-start: var(--space-xl);
+        background-color: var(--color-paper-2);
+        background-image:
+          linear-gradient(var(--color-grid) var(--rule-hair), var(--color-clear) var(--rule-hair)),
+          linear-gradient(
+            90deg,
+            var(--color-grid) var(--rule-hair),
+            var(--color-clear) var(--rule-hair)
+          );
+        background-size: var(--space-lg) var(--space-lg);
+        border: var(--rule-hair) solid var(--color-rule);
+      }
+
+      .rail {
+        position: absolute;
+        inset-block: var(--space-md);
+        inset-inline-start: var(--space-md);
+        width: var(--rule-heavy);
+        background: var(--color-rule-2);
+      }
+
+      .rail-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--color-ink);
+        transform: scaleY(var(--progress));
+        transform-origin: top center;
+      }
+
+      .packet {
+        position: absolute;
+        top: 0;
+        left: calc(var(--space-md) - var(--space-3xs));
+        width: var(--space-xs);
+        height: var(--space-xs);
+        background: var(--color-ink);
+        transform: translateY(var(--y));
+      }
+
+      .node {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: var(--space-sm);
+        align-items: center;
+        min-height: var(--control);
+        padding: var(--space-sm) var(--space-md);
+        border: var(--rule-hair) solid var(--color-rule-2);
+        background: var(--color-paper);
+        color: var(--color-ink);
+        text-align: start;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out),
+          border-color var(--dur-micro) var(--ease-out);
+      }
+
+      .node:hover {
+        border-color: var(--color-ink);
+      }
+
+      .node[aria-current='step'] {
+        border-color: var(--color-ink);
+        background: var(--color-ink);
+        color: var(--color-accent-ink);
+      }
+
+      .num {
+        font-size: var(--text-s);
+      }
+
+      .name,
+      .where {
+        display: block;
+        min-width: 0;
+      }
+
+      .name {
+        font-weight: 500;
+      }
+
+      .where {
+        color: var(--color-muted);
+        font-size: var(--text-s);
+      }
+
+      .node[aria-current='step'] .where {
+        color: var(--color-accent-ink);
+      }
+
+      .note {
+        padding: var(--space-lg);
+        border: var(--rule-hair) solid var(--color-rule);
+        background: var(--color-paper);
+        box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2);
+      }
+
+      .note summary {
+        list-style: none;
+        cursor: pointer;
+      }
+
+      .note summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .arrow-def {
+        position: absolute;
+        width: 0;
+        height: 0;
+      }
+
+      .diagram {
+        margin: 0 0 var(--space-md);
+        padding: var(--space-sm);
+        background: var(--color-paper-2);
+      }
+
+      .diagram svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        color: var(--color-ink);
+      }
+
+      .diagram rect {
+        fill: var(--color-paper);
+        stroke: currentColor;
+        stroke-width: 1.5;
+      }
+
+      .diagram rect.ink {
+        fill: var(--color-ink);
+      }
+
+      .diagram line,
+      .diagram polyline {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+      }
+
+      .diagram line.stop {
+        stroke-width: 3;
+      }
+
+      .diagram text {
+        fill: currentColor;
+        font-family: var(--font-body);
+        font-weight: 500;
+      }
+
+      .diagram text.on-ink {
+        fill: var(--color-accent-ink);
+      }
+
+      .diagram text.code {
+        font-family: var(--font-outlier);
+      }
+
+      .file {
+        margin: 0;
+        color: var(--color-muted);
+        font-size: var(--text-s);
+      }
+
+      .foot {
+        margin-top: var(--space-2xl);
+        padding-top: var(--space-md);
+        border-top: var(--rule-hair) solid var(--color-rule);
+        color: var(--color-muted);
+        font-size: var(--text-s);
+      }
+
+      @media (max-width: 60rem) {
+        .split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .count {
+          margin-inline-start: 0;
+          width: 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .packet,
+        .rail-fill {
+          transition: transform var(--dur-long) var(--ease-out);
+        }
+      }
+
+      html.is-ready .note:not([open]) {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="arrow-def" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <marker
+          id="arch-arrow"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0 1 L7 4 L0 7 Z" fill="var(--color-ink)" />
+        </marker>
+      </defs>
+    </svg>
+    <div class="shell">
+      <header class="bar">
+        <a class="mark" href="#read">8004rep</a>
+        <div class="tablist" focusgroup="tablist nomemory" aria-label="Which path to follow">
+          <button type="button" id="tab-read" data-tab="read" aria-selected="true" focusgroupstart>
+            A roster read
+          </button>
+          <button type="button" id="tab-index" data-tab="index" aria-selected="false">
+            An indexer pass
+          </button>
+          <button type="button" id="tab-host" data-tab="host" aria-selected="false">
+            Where it is hosted
+          </button>
+        </div>
+      </header>
+
+      <h1>Follow a request through the index</h1>
+      <p class="lede">
+        One Hono app answers the roster. A separate Bun worker fills PostgreSQL. Vercel hosts the
+        site and the API. Compose is the same shape on a laptop.
+      </p>
+
+      <section class="story" id="read" role="tabpanel" aria-labelledby="tab-read">
+        <h2>From the agents page to a row</h2>
+        <div class="controls">
+          <button type="button" data-prev disabled>Previous step</button>
+          <button type="button" class="play" data-play>Play the path</button>
+          <button type="button" data-next>Next step</button>
+          <p class="count" aria-live="polite">Step 1 of 7. The roster page</p>
+        </div>
+        <div class="split">
+          <div class="drawing" role="group" aria-label="Roster read, seven steps">
+            <div class="rail" aria-hidden="true"><span class="rail-fill"></span></div>
+            <span class="packet" aria-hidden="true"></span>
+            <a class="node" href="#note-read-1" aria-current="step">
+              <span class="num" aria-hidden="true">01</span>
+              <span
+                ><span class="name">The roster page</span
+                ><span class="where">React 19, /agents/all</span></span
+              >
+            </a>
+            <a class="node" href="#note-read-2">
+              <span class="num" aria-hidden="true">02</span>
+              <span
+                ><span class="name">Fresh index, or the chain</span
+                ><span class="where">15 minutes, 5,000 blocks</span></span
+              >
+            </a>
+            <a class="node" href="#note-read-3">
+              <span class="num" aria-hidden="true">03</span>
+              <span
+                ><span class="name">The door</span
+                ><span class="where">Vite, Bun, or Vercel</span></span
+              >
+            </a>
+            <a class="node" href="#note-read-4">
+              <span class="num" aria-hidden="true">04</span>
+              <span
+                ><span class="name">One Hono app</span
+                ><span class="where">server/app.ts</span></span
+              >
+            </a>
+            <a class="node" href="#note-read-5">
+              <span class="num" aria-hidden="true">05</span>
+              <span
+                ><span class="name">Cache, then SQL</span
+                ><span class="where">60 seconds, pool of 3</span></span
+              >
+            </a>
+            <a class="node" href="#note-read-6">
+              <span class="num" aria-hidden="true">06</span>
+              <span
+                ><span class="name">The rows</span
+                ><span class="where">agents, scores, feedback</span></span
+              >
+            </a>
+            <a class="node" href="#note-read-7">
+              <span class="num" aria-hidden="true">07</span>
+              <span
+                ><span class="name">JSON, or 503</span
+                ><span class="where">shared/schemas.ts</span></span
+              >
+            </a>
+          </div>
+          <div class="notes">
+            <details class="note" id="note-read-1" name="read" open>
+              <summary><h3>The roster page</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 120"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="32" width="180" height="56" />
+                  <text x="98" y="60">/agents/all</text>
+                  <line x1="188" y1="60" x2="228" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="232" y="32" width="180" height="56" />
+                  <text class="on-ink code" x="322" y="60">GET /api/agents</text>
+                  <line x1="412" y1="60" x2="452" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect x="456" y="32" width="176" height="56" />
+                  <text x="544" y="60">this origin</text>
+                </svg>
+              </figure>
+              <p>
+                <code>/agents/all</code> is React 19 with TanStack Router and TanStack Query. It
+                asks this origin for <code>GET /api/agents</code> with the query, chain,
+                environment, sort, page, and an optional id batch for pinned rows. The browser does
+                not call 8004scan for the roster. Wallet login, Privy or an injected wallet, only
+                opens stars. It never signs a transaction.
+              </p>
+              <p class="file">src/pages/agents, src/shared/api</p>
+            </details>
+            <details class="note" id="note-read-2" name="read">
+              <summary><h3>Fresh index, or the chain</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="60" width="160" height="56" />
+                  <text x="88" y="88">chain cursor</text>
+                  <line x1="168" y1="88" x2="204" y2="88" />
+                  <line x1="204" y1="44" x2="204" y2="132" />
+                  <line x1="204" y1="44" x2="240" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="204" y1="132" x2="240" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="248" y="16" width="376" height="56" />
+                  <text class="on-ink" x="436" y="36">PostgreSQL</text>
+                  <text class="on-ink code" x="436" y="56" font-size="13">
+                    fresh, 15 min, 5,000 blocks
+                  </text>
+                  <rect x="248" y="104" width="376" height="56" />
+                  <text x="436" y="124">subgraph or viem</text>
+                  <text class="code" x="436" y="144" font-size="13">stale chain or a 503</text>
+                </svg>
+              </figure>
+              <p>
+                A selected chain is fresh when its cursor is <code>ok</code>, the last sync is
+                inside 15&nbsp;minutes, and the lag is at most 5,000 blocks. A fresh chain is read
+                from the API. A stale selected chain, or a 503 on that chain, is read in the browser
+                through <code>sourceFor</code>: the agent0 subgraph when the chain has one,
+                otherwise viem against the registry. An all-chains view still tries the API first.
+              </p>
+              <p class="file">useAgentsFeed.ts, shared/indexPolicy.ts, liveAgents.ts</p>
+            </details>
+            <details class="note" id="note-read-3" name="read">
+              <summary><h3>The door</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 220"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="ink" x="8" y="82" width="112" height="56" />
+                  <text class="on-ink code" x="64" y="110">/api</text>
+                  <line x1="120" y1="110" x2="156" y2="110" />
+                  <line x1="156" y1="40" x2="156" y2="180" />
+                  <line x1="156" y1="40" x2="192" y2="40" marker-end="url(#arch-arrow)" />
+                  <line x1="156" y1="110" x2="192" y2="110" marker-end="url(#arch-arrow)" />
+                  <line x1="156" y1="180" x2="192" y2="180" marker-end="url(#arch-arrow)" />
+                  <rect x="200" y="12" width="424" height="56" />
+                  <text x="412" y="32">Vite</text>
+                  <text class="code" x="412" y="52" font-size="13">port 3000 proxies to 3001</text>
+                  <rect x="200" y="82" width="424" height="56" />
+                  <text x="412" y="102">Bun</text>
+                  <text class="code" x="412" y="122" font-size="13">
+                    UI and API together on 3001
+                  </text>
+                  <rect x="200" y="152" width="424" height="56" />
+                  <text x="412" y="172">Vercel</text>
+                  <text class="code" x="412" y="192" font-size="13">
+                    function, then files, then index.html
+                  </text>
+                </svg>
+              </figure>
+              <p>
+                The same <code>/api</code> path has three fronts. Vite on port 3000 proxies it to
+                port 3001. The Docker app serves the built UI and the API from one Bun process on
+                3001. Vercel sends <code>/api/(.*)</code> to the Node function, then the files on
+                disk, then <code>index.html</code>.
+              </p>
+              <p class="file">config/vite.config.ts, server/index.ts, scripts/build-vercel.ts</p>
+            </details>
+            <details class="note" id="note-read-4" name="read">
+              <summary><h3>One Hono app</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="16" width="168" height="52" />
+                  <text x="92" y="42">Bun app.fetch</text>
+                  <rect x="8" y="108" width="168" height="52" />
+                  <text x="92" y="134">Node listener</text>
+                  <line x1="176" y1="42" x2="210" y2="42" />
+                  <line x1="176" y1="134" x2="210" y2="134" />
+                  <line x1="210" y1="42" x2="210" y2="134" />
+                  <line x1="210" y1="88" x2="244" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="252" y="60" width="160" height="56" />
+                  <text class="on-ink" x="332" y="88">createApp</text>
+                  <line x1="412" y1="88" x2="444" y2="88" />
+                  <line x1="444" y1="44" x2="444" y2="132" />
+                  <line x1="444" y1="44" x2="472" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="444" y1="132" x2="472" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect x="480" y="16" width="148" height="56" />
+                  <text x="554" y="36">stores</text>
+                  <text class="code" x="554" y="56" font-size="13">SQL routes</text>
+                  <rect x="480" y="104" width="148" height="56" />
+                  <text x="554" y="124">spec</text>
+                  <text class="code" x="554" y="144" font-size="13">no database</text>
+                </svg>
+              </figure>
+              <p>
+                <code>createApp</code> mounts agents, feedbacks, owners, networks, the reputation
+                spec, a guarded JSON relay, and a URL probe. Bun calls
+                <code>app.fetch</code> directly. Vercel wraps the same fetch with
+                <code>getRequestListener</code>. Tests pass store fakes. They do not stub the
+                database. <code>GET /api/reputation/spec</code> never touches PostgreSQL: it serves
+                <code>shared/reputation</code>.
+              </p>
+              <p class="file">server/app.ts, api/index.ts</p>
+            </details>
+            <details class="note" id="note-read-5" name="read">
+              <summary><h3>Cache, then SQL</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="60" width="120" height="56" />
+                  <text x="68" y="88">query</text>
+                  <line x1="128" y1="88" x2="164" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="172" y="60" width="176" height="56" />
+                  <text class="on-ink" x="260" y="78">list cache</text>
+                  <text class="on-ink code" x="260" y="100" font-size="13">60s, 500 pages</text>
+                  <line x1="348" y1="88" x2="384" y2="88" />
+                  <line x1="384" y1="44" x2="384" y2="132" />
+                  <line x1="384" y1="44" x2="416" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="384" y1="132" x2="416" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect x="424" y="16" width="200" height="56" />
+                  <text x="524" y="36">JSON</text>
+                  <text class="code" x="524" y="56" font-size="13">cache hit</text>
+                  <rect x="424" y="104" width="200" height="56" />
+                  <text x="524" y="124">postgres.js</text>
+                  <text class="code" x="524" y="144" font-size="13">pool 3, timeout 5s</text>
+                </svg>
+              </figure>
+              <p>
+                Both hosts keep an in-process cache of agent list pages: 60&nbsp;seconds, 500
+                entries, oldest evicted, reads do not extend the timer. A hit still sends
+                <code
+                  >Cache-Control: public, s-maxage=120, max-age=30, stale-while-revalidate=600</code
+                >. A bad query, a 404, and a 503 send <code>no-store</code>. The query then goes
+                through postgres.js: <code>prepare: false</code>, 3 connections, a 5&nbsp;second
+                statement timeout, a 5&nbsp;second connect timeout, and a 20&nbsp;second idle
+                timeout.
+              </p>
+              <p class="file">server/cache.ts, server/routes/agents.ts, server/db/client.ts</p>
+            </details>
+            <details class="note" id="note-read-6" name="read">
+              <summary><h3>The rows</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 150"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="ink" x="8" y="12" width="624" height="40" />
+                  <text class="on-ink code" x="320" y="32">chain id + token id</text>
+                  <rect x="8" y="68" width="148" height="64" />
+                  <text x="82" y="100">agents</text>
+                  <rect x="168" y="68" width="148" height="64" />
+                  <text x="242" y="100">feedbacks</text>
+                  <rect x="328" y="68" width="148" height="64" />
+                  <text x="402" y="92">tag scales</text>
+                  <text class="code" x="402" y="114" font-size="13">per chain</text>
+                  <rect x="488" y="68" width="144" height="64" />
+                  <text x="560" y="100">scores</text>
+                </svg>
+              </figure>
+              <p>
+                The list reads <code>agents</code> with scores and feedback counts. A detail page
+                adds metadata, feedback, and tag scales. Migration <code>0001</code> creates
+                <code>chain_cursors</code>, <code>agents</code>, <code>agent_transfers</code>,
+                <code>agent_metadata_kv</code>, <code>feedbacks</code>,
+                <code>feedback_responses</code>, <code>tag_scales</code>, and
+                <code>agent_scores</code>. Every row is keyed by chain, because token ids repeat.
+              </p>
+              <p class="file">server/db/migrations/0001_initial.sql, server/db/agentStore.ts</p>
+            </details>
+            <details class="note" id="note-read-7" name="read">
+              <summary><h3>JSON, or 503</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="60" width="140" height="56" />
+                  <text x="78" y="88">store</text>
+                  <line x1="148" y1="88" x2="188" y2="88" />
+                  <line x1="188" y1="44" x2="188" y2="132" />
+                  <line x1="188" y1="44" x2="224" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="188" y1="132" x2="224" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="232" y="16" width="392" height="56" />
+                  <text class="on-ink" x="428" y="36">Zod JSON</text>
+                  <text class="on-ink code" x="428" y="56" font-size="13">shared/schemas.ts</text>
+                  <rect x="232" y="104" width="392" height="56" />
+                  <text x="428" y="124">503</text>
+                  <text class="code" x="428" y="144" font-size="13">
+                    no DATABASE_URL, then a live read
+                  </text>
+                </svg>
+              </figure>
+              <p>
+                The body matches the Zod contract in <code>shared/schemas.ts</code>. Sorting by
+                score leaves unrated rows last. If <code>DATABASE_URL</code> is missing the process
+                still boots, and the primary routes answer 503 instead of calling 8004scan. On a
+                selected chain, that 503 is the signal for the browser to read the registry itself.
+              </p>
+              <p class="file">server/app.ts, shared/schemas.ts</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="index" role="tabpanel" aria-labelledby="tab-index">
+        <h2>From a chain head to a score</h2>
+        <div class="controls">
+          <button type="button" data-prev disabled>Previous step</button>
+          <button type="button" class="play" data-play>Play the path</button>
+          <button type="button" data-next>Next step</button>
+          <p class="count" aria-live="polite">Step 1 of 7. A separate process</p>
+        </div>
+        <div class="split">
+          <div class="drawing" role="group" aria-label="Indexer pass, seven steps">
+            <div class="rail" aria-hidden="true"><span class="rail-fill"></span></div>
+            <span class="packet" aria-hidden="true"></span>
+            <a class="node" href="#note-index-1" aria-current="step">
+              <span class="num" aria-hidden="true">01</span>
+              <span
+                ><span class="name">A separate process</span
+                ><span class="where">server/indexer/run.ts</span></span
+              >
+            </a>
+            <a class="node" href="#note-index-2">
+              <span class="num" aria-hidden="true">02</span>
+              <span
+                ><span class="name">The tick</span
+                ><span class="where">15 seconds, 4 chains, 25 chunks</span></span
+              >
+            </a>
+            <a class="node" href="#note-index-3">
+              <span class="num" aria-hidden="true">03</span>
+              <span
+                ><span class="name">Identity and Reputation logs</span
+                ><span class="where">viem, per-chain RPC</span></span
+              >
+            </a>
+            <a class="node" href="#note-index-4">
+              <span class="num" aria-hidden="true">04</span>
+              <span
+                ><span class="name">Safe head, then a rewind</span
+                ><span class="where">confirmations, 64 blocks</span></span
+              >
+            </a>
+            <a class="node" href="#note-index-5">
+              <span class="num" aria-hidden="true">05</span>
+              <span
+                ><span class="name">The chunk write</span
+                ><span class="where">decodeLogs, one transaction</span></span
+              >
+            </a>
+            <a class="node" href="#note-index-6">
+              <span class="num" aria-hidden="true">06</span>
+              <span
+                ><span class="name">Metadata, guarded</span
+                ><span class="where">Private hosts blocked</span></span
+              >
+            </a>
+            <a class="node" href="#note-index-7">
+              <span class="num" aria-hidden="true">07</span>
+              <span
+                ><span class="name">rep-1.0</span
+                ><span class="where">same module as the browser</span></span
+              >
+            </a>
+          </div>
+          <div class="notes">
+            <details class="note" id="note-index-1" name="index" open>
+              <summary><h3>A separate process</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 150"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="ink" x="8" y="24" width="300" height="102" />
+                  <text class="on-ink" x="158" y="62">run.ts</text>
+                  <text class="on-ink code" x="158" y="88" font-size="13">loop until SIGINT</text>
+                  <rect x="332" y="24" width="300" height="102" />
+                  <text x="482" y="62">Node function</text>
+                  <text class="code" x="482" y="88" font-size="13">stops at 10 seconds</text>
+                </svg>
+              </figure>
+              <p>
+                <code>bun server/indexer/run.ts</code> loops until SIGINT or SIGTERM.
+                <code>indexer:once</code> is the same file with <code>--once</code>, for a backfill
+                or a cron. Compose runs it next to the app with
+                <code>restart: unless-stopped</code>. It is not the Vercel function. That function
+                is limited to 10&nbsp;seconds.
+              </p>
+              <p class="file">server/indexer/run.ts, compose.yaml</p>
+            </details>
+            <details class="note" id="note-index-2" name="index">
+              <summary><h3>The tick</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 150"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="20" width="160" height="64" />
+                  <text x="88" y="44">sleep</text>
+                  <text class="code" x="88" y="66" font-size="13">15 seconds</text>
+                  <line x1="168" y1="52" x2="204" y2="52" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="212" y="20" width="180" height="64" />
+                  <text class="on-ink" x="302" y="44">4 chains</text>
+                  <text class="on-ink code" x="302" y="66" font-size="13">at once</text>
+                  <line x1="392" y1="52" x2="428" y2="52" marker-end="url(#arch-arrow)" />
+                  <rect x="436" y="20" width="196" height="64" />
+                  <text x="534" y="44">25 chunks</text>
+                  <text class="code" x="534" y="66" font-size="13">then the next chain</text>
+                  <text class="code" x="320" y="118" font-size="13">
+                    Ethereum, Base, Polygon stay at the front
+                  </text>
+                </svg>
+              </figure>
+              <p>
+                Each pass runs chain sync and the derived refresh together, then sleeps
+                <code>INDEXER_POLL_MS</code> (15&nbsp;seconds). Up to 4 chains run at once. Each
+                chain stops after 25 successful chunks so the others can move. Empty
+                <code>INDEXER_CHAINS</code> means the whole EVM catalog, 29 mainnets and 6 testnets.
+                Ethereum, Base, Polygon, Arbitrum, Optimism, BSC, Base Sepolia, and Ethereum Sepolia
+                stay at the front so a backfill cannot starve them. Solana is outside this indexer.
+              </p>
+              <p class="file">server/indexer/run.ts, server/indexer/runner.ts</p>
+            </details>
+            <details class="note" id="note-index-3" name="index">
+              <summary><h3>Identity and Reputation logs</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="60" width="120" height="56" />
+                  <text x="68" y="88">RPC</text>
+                  <line x1="128" y1="88" x2="164" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="172" y="60" width="120" height="56" />
+                  <text class="on-ink" x="232" y="88">viem</text>
+                  <line x1="292" y1="88" x2="328" y2="88" />
+                  <line x1="328" y1="44" x2="328" y2="132" />
+                  <line x1="328" y1="44" x2="360" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="328" y1="132" x2="360" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect x="368" y="16" width="256" height="56" />
+                  <text x="496" y="44">Identity logs</text>
+                  <rect x="368" y="104" width="256" height="56" />
+                  <text x="496" y="132">Reputation logs</text>
+                </svg>
+              </figure>
+              <p>
+                viem opens a public client per chain. The URL is
+                <code>INDEXER_RPC_URL_&lt;chainId&gt;</code>, else the chain’s log RPC, else its
+                default RPC. A chunk reads both registry addresses and sorts logs by block and log
+                index. Mainnet registries share one address pair. Testnets share another.
+              </p>
+              <p class="file">
+                server/indexer/run.ts, server/indexer/syncChain.ts, shared/chainRows/row.ts
+              </p>
+            </details>
+            <details class="note" id="note-index-4" name="index">
+              <summary><h3>Safe head, then a rewind</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="16" width="140" height="52" />
+                  <text x="78" y="42">head</text>
+                  <text x="168" y="42" font-size="18">minus</text>
+                  <rect x="212" y="16" width="176" height="52" />
+                  <text x="300" y="42">confirmations</text>
+                  <line x1="388" y1="42" x2="424" y2="42" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="432" y="16" width="196" height="52" />
+                  <text class="on-ink" x="530" y="42">safe head</text>
+                  <rect x="8" y="100" width="300" height="56" />
+                  <text x="158" y="120">hash matches</text>
+                  <text class="code" x="158" y="140" font-size="13">advance the cursor</text>
+                  <rect x="332" y="100" width="300" height="56" />
+                  <text x="482" y="120">hash moved</text>
+                  <text class="code" x="482" y="140" font-size="13">rewind 64 blocks</text>
+                </svg>
+              </figure>
+              <p>
+                The cursor stops at head minus that chain’s confirmation count. Base waits 10
+                blocks, Ethereum 12, Polygon 128. Before the next chunk, the worker re-reads the
+                previous block hash. A mismatch rewinds 64 blocks, not before the chain’s start
+                block, and deletes what was written above that point.
+              </p>
+              <p class="file">server/indexer/syncChain.ts, server/indexer/reorg.ts</p>
+            </details>
+            <details class="note" id="note-index-5" name="index">
+              <summary><h3>The chunk write</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 120"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="32" width="120" height="56" />
+                  <text x="68" y="60">logs</text>
+                  <line x1="128" y1="60" x2="156" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect x="164" y="32" width="140" height="56" />
+                  <text class="code" x="234" y="60">decodeLogs</text>
+                  <line x1="304" y1="60" x2="332" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="340" y="32" width="168" height="56" />
+                  <text class="on-ink" x="424" y="52">one transaction</text>
+                  <text class="on-ink code" x="424" y="72" font-size="13">applyChunk</text>
+                  <line x1="508" y1="60" x2="536" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect x="544" y="32" width="88" height="56" />
+                  <text x="588" y="60">cursor</text>
+                </svg>
+              </figure>
+              <p>
+                <code>decodeLogs</code> turns the logs into agent, transfer, metadata, feedback, and
+                response mutations. <code>applyChunk</code> writes them and the new cursor in one
+                transaction. A transient RPC error backs off and shrinks the chunk. A chain that
+                keeps failing is logged. The other chains continue. The worker pool is 5
+                connections, with no statement timeout.
+              </p>
+              <p class="file">server/indexer/decodeLogs.ts, server/db/client.ts</p>
+            </details>
+            <details class="note" id="note-index-6" name="index">
+              <summary><h3>Metadata, guarded</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 220"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="ink" x="8" y="82" width="128" height="56" />
+                  <text class="on-ink code" x="72" y="110">agentUri</text>
+                  <line x1="136" y1="110" x2="172" y2="110" />
+                  <line x1="172" y1="40" x2="172" y2="180" />
+                  <line x1="172" y1="40" x2="204" y2="40" marker-end="url(#arch-arrow)" />
+                  <line x1="172" y1="110" x2="204" y2="110" marker-end="url(#arch-arrow)" />
+                  <line x1="172" y1="180" x2="204" y2="180" marker-end="url(#arch-arrow)" />
+                  <rect x="212" y="12" width="412" height="56" />
+                  <text x="418" y="32">data URI</text>
+                  <text class="code" x="418" y="52" font-size="13">decoded locally</text>
+                  <rect x="212" y="82" width="412" height="56" />
+                  <text x="418" y="102">https</text>
+                  <text class="code" x="418" y="122" font-size="13">
+                    host and DNS must be public
+                  </text>
+                  <rect x="212" y="152" width="412" height="56" />
+                  <text x="418" y="172">ipfs</text>
+                  <text class="code" x="418" y="192" font-size="13">
+                    Filebase, Pinata, ipfs.io, dweb.link
+                  </text>
+                </svg>
+              </figure>
+              <p>
+                The same pass drains pending <code>agentUri</code> values. Data URIs are decoded
+                locally. HTTP goes through an allow-list: the relay is https only, localhost and
+                private ranges are blocked, and DNS that resolves to those ranges is blocked too. A
+                lookup failure is blocked. IPFS walks Filebase, Pinata, ipfs.io, then dweb.link.
+                Failures retry at 5&nbsp;minutes, 30&nbsp;minutes, 2&nbsp;hours, 12&nbsp;hours, then
+                48&nbsp;hours.
+              </p>
+              <p class="file">
+                server/indexer/metadataWorker.ts, server/urlGuard.ts, server/dnsGuard.ts
+              </p>
+            </details>
+            <details class="note" id="note-index-7" name="index">
+              <summary><h3>rep-1.0</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="60" width="160" height="56" />
+                  <text x="88" y="80">dirty agents</text>
+                  <text class="code" x="88" y="100" font-size="13">and stale ones</text>
+                  <line x1="168" y1="88" x2="200" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="208" y="52" width="196" height="72" />
+                  <text class="on-ink" x="306" y="78">shared/reputation</text>
+                  <text class="on-ink code" x="306" y="100" font-size="13">
+                    same as the browser
+                  </text>
+                  <line x1="404" y1="88" x2="436" y2="88" />
+                  <line x1="436" y1="44" x2="436" y2="132" />
+                  <line x1="436" y1="44" x2="464" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="436" y1="132" x2="464" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect x="472" y="16" width="156" height="56" />
+                  <text x="550" y="44">tag scales</text>
+                  <rect x="472" y="104" width="156" height="56" />
+                  <text x="550" y="132">agent scores</text>
+                </svg>
+              </figure>
+              <p>
+                <code>runScorer</code> loads dirty and stale agents and runs
+                <code>shared/reputation</code>, the same module the browser uses. It writes
+                <code>tag_scales</code> and <code>agent_scores</code>. Ratings only. Self-reviews
+                stay out. One wallet vote per tag per 30&nbsp;days, capped at one full wallet vote.
+                A 90&nbsp;day half-life. Every response carries the formula version and a content
+                hash. The API then reads those rows. It does not rescore on the request.
+              </p>
+              <p class="file">server/indexer/scorer.ts, shared/reputation, docs/adr/0006</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="host" role="tabpanel" aria-labelledby="tab-host">
+        <h2>Laptop, Vercel, and the database</h2>
+        <div class="controls">
+          <button type="button" data-prev disabled>Previous step</button>
+          <button type="button" class="play" data-play>Play the path</button>
+          <button type="button" data-next>Next step</button>
+          <p class="count" aria-live="polite">Step 1 of 7. Two hosts, one app</p>
+        </div>
+        <div class="split">
+          <div class="drawing" role="group" aria-label="Hosting, seven steps">
+            <div class="rail" aria-hidden="true"><span class="rail-fill"></span></div>
+            <span class="packet" aria-hidden="true"></span>
+            <a class="node" href="#note-host-1" aria-current="step">
+              <span class="num" aria-hidden="true">01</span>
+              <span
+                ><span class="name">Two hosts, one app</span
+                ><span class="where">createApp on both</span></span
+              >
+            </a>
+            <a class="node" href="#note-host-2">
+              <span class="num" aria-hidden="true">02</span>
+              <span
+                ><span class="name">Compose</span
+                ><span class="where">Postgres 17, app, indexer</span></span
+              >
+            </a>
+            <a class="node" href="#note-host-3">
+              <span class="num" aria-hidden="true">03</span>
+              <span
+                ><span class="name">The Bun server</span
+                ><span class="where">port 3001, idle 30 seconds</span></span
+              >
+            </a>
+            <a class="node" href="#note-host-4">
+              <span class="num" aria-hidden="true">04</span>
+              <span
+                ><span class="name">The Vercel tree</span
+                ><span class="where">static files, one function</span></span
+              >
+            </a>
+            <a class="node" href="#note-host-5">
+              <span class="num" aria-hidden="true">05</span>
+              <span
+                ><span class="name">Ten seconds</span
+                ><span class="where">why the worker is not here</span></span
+              >
+            </a>
+            <a class="node" href="#note-host-6">
+              <span class="num" aria-hidden="true">06</span>
+              <span
+                ><span class="name">DATABASE_URL</span
+                ><span class="where">pooler for the API</span></span
+              >
+            </a>
+            <a class="node" href="#note-host-7">
+              <span class="num" aria-hidden="true">07</span>
+              <span
+                ><span class="name">Preview and CI</span
+                ><span class="where">prebuilt Vercel, Postgres 17</span></span
+              >
+            </a>
+          </div>
+          <div class="notes">
+            <details class="note" id="note-host-1" name="host" open>
+              <summary><h3>Two hosts, one app</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="16" width="200" height="52" />
+                  <text x="108" y="42">Vercel</text>
+                  <rect x="8" y="108" width="200" height="52" />
+                  <text x="108" y="134">Compose</text>
+                  <line x1="208" y1="42" x2="244" y2="42" />
+                  <line x1="208" y1="134" x2="244" y2="134" />
+                  <line x1="244" y1="42" x2="244" y2="134" />
+                  <line x1="244" y1="88" x2="276" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="284" y="60" width="160" height="56" />
+                  <text class="on-ink" x="364" y="88">createApp</text>
+                  <line x1="444" y1="88" x2="476" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect x="484" y="36" width="148" height="104" />
+                  <text x="558" y="72">Postgres</text>
+                  <text class="code" x="558" y="96" font-size="13">DATABASE_URL</text>
+                </svg>
+              </figure>
+              <p>
+                Production of the site and the API is a Vercel project. PostgreSQL is whatever
+                <code>DATABASE_URL</code> points at. The indexer is a long-lived Bun process, or one
+                shot via <code>indexer:once</code>. Compose is the local copy of all three:
+                database, API with the UI, and worker. Server code never enters <code>src/</code>.
+                Shared types and the formula live in <code>shared/</code>.
+              </p>
+              <p class="file">README.md, docs/adr/0006</p>
+            </details>
+            <details class="note" id="note-host-2" name="host">
+              <summary><h3>Compose</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="ink" x="8" y="52" width="200" height="72" />
+                  <text class="on-ink" x="108" y="76">Postgres 17</text>
+                  <text class="on-ink code" x="108" y="100" font-size="13">port 5432, healthy</text>
+                  <line x1="208" y1="88" x2="248" y2="88" />
+                  <line x1="248" y1="44" x2="248" y2="132" />
+                  <line x1="248" y1="44" x2="284" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="248" y1="132" x2="284" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect x="292" y="16" width="332" height="56" />
+                  <text x="458" y="36">app</text>
+                  <text class="code" x="458" y="56" font-size="13">port 3001</text>
+                  <rect x="292" y="104" width="332" height="56" />
+                  <text x="458" y="124">indexer</text>
+                  <text class="code" x="458" y="144" font-size="13">same image, run.ts</text>
+                </svg>
+              </figure>
+              <p>
+                <code>bun run dev</code> is <code>docker compose up --build</code>. Postgres is
+                <code>postgres:17-alpine</code>, database <code>rep</code>, user <code>rep</code>,
+                volume <code>pgdata</code>, port 5432, healthy when <code>pg_isready</code> says so.
+                The app and the indexer wait for that check. Both use the image built from
+                <code>oven/bun:1</code>. Without the full stack you can start Postgres alone,
+                migrate, run <code>bun server/index.ts</code>, run the indexer, and use Vite on port
+                3000.
+              </p>
+              <p class="file">compose.yaml, Dockerfile, package.json</p>
+            </details>
+            <details class="note" id="note-host-3" name="host">
+              <summary><h3>The Bun server</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 120"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="32" width="160" height="56" />
+                  <text x="88" y="60">migrate</text>
+                  <line x1="168" y1="60" x2="200" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="208" y="32" width="196" height="56" />
+                  <text class="on-ink" x="306" y="52">Hono and cache</text>
+                  <text class="on-ink code" x="306" y="72" font-size="13">port 3001</text>
+                  <line x1="404" y1="60" x2="436" y2="60" marker-end="url(#arch-arrow)" />
+                  <rect x="444" y="32" width="188" height="56" />
+                  <text x="538" y="52">./build</text>
+                  <text class="code" x="538" y="72" font-size="13">then index.html</text>
+                </svg>
+              </figure>
+              <p>
+                The image builds the Vite app, then runs <code>bun server/index.ts</code>. On boot
+                it migrates when <code>DATABASE_URL</code> is set, builds the Hono app with the list
+                cache, and serves <code>./build</code> plus an <code>index.html</code> fallback.
+                <code>idleTimeout</code> is 30&nbsp;seconds so a slow metadata fetch becomes a 502
+                instead of a dropped socket. The published port is 3001. This API still uses the
+                serverless pool of 3 and the 5&nbsp;second statement timeout.
+              </p>
+              <p class="file">server/index.ts, Dockerfile</p>
+            </details>
+            <details class="note" id="note-host-4" name="host">
+              <summary><h3>The Vercel tree</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="ink" x="8" y="60" width="168" height="56" />
+                  <text class="on-ink code" x="92" y="88">vercel:build</text>
+                  <line x1="176" y1="88" x2="212" y2="88" />
+                  <line x1="212" y1="44" x2="212" y2="132" />
+                  <line x1="212" y1="44" x2="244" y2="44" marker-end="url(#arch-arrow)" />
+                  <line x1="212" y1="132" x2="244" y2="132" marker-end="url(#arch-arrow)" />
+                  <rect x="252" y="16" width="372" height="56" />
+                  <text x="438" y="36">static files</text>
+                  <text class="code" x="438" y="56" font-size="13">Vite build</text>
+                  <rect x="252" y="104" width="372" height="56" />
+                  <text x="438" y="124">api.func</text>
+                  <text class="code" x="438" y="144" font-size="13">Node 22, 10 seconds</text>
+                </svg>
+              </figure>
+              <p>
+                <code>vercel.json</code> sets the build to <code>bun run vercel:build</code>. That
+                builds the Vite app, then esbuild bundles <code>api/index.ts</code> into
+                <code>.vercel/output/functions/api.func</code>: Node.js 22, handler
+                <code>index.js</code>, <code>maxDuration</code> 10. Static files are copied beside
+                it. Routes send <code>/api/(.*)</code> to the function, then the filesystem, then
+                <code>index.html</code>.
+              </p>
+              <p class="file">vercel.json, scripts/build-vercel.ts, api/index.ts</p>
+            </details>
+            <details class="note" id="note-host-5" name="host">
+              <summary><h3>Ten seconds</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 168"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <line x1="24" y1="28" x2="616" y2="28" />
+                  <text class="code" x="24" y="14" text-anchor="start" font-size="13">0s</text>
+                  <text class="code" x="400" y="14" font-size="13">10s</text>
+                  <line class="stop" x1="400" y1="28" x2="400" y2="104" />
+                  <rect x="24" y="52" width="352" height="44" />
+                  <text x="200" y="74">Node function</text>
+                  <rect class="ink" x="24" y="116" width="592" height="40" />
+                  <text class="on-ink" x="320" y="136">indexer loop, or indexer:once</text>
+                </svg>
+              </figure>
+              <p>
+                A backfill walks log chunks, fetches metadata, and scores agents inside
+                <code>while (running)</code>. A function that dies at 10&nbsp;seconds cannot hold
+                that loop, and a cold SQL call is cut at 5&nbsp;seconds so it fails inside the
+                platform limit. The function only reads. <code>indexer:once</code> is the escape
+                hatch for a cron or a manual pass. The repository does not name a hosted worker
+                besides the Compose service.
+              </p>
+              <p class="file">scripts/build-vercel.ts, server/db/client.ts</p>
+            </details>
+            <details class="note" id="note-host-6" name="host">
+              <summary><h3>DATABASE_URL</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 176"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="16" width="200" height="56" />
+                  <text x="108" y="36">API</text>
+                  <text class="code" x="108" y="56" font-size="13">pooler, port 6543</text>
+                  <rect x="8" y="104" width="200" height="56" />
+                  <text x="108" y="124">indexer</text>
+                  <text class="code" x="108" y="144" font-size="13">session connection</text>
+                  <line x1="208" y1="44" x2="268" y2="44" />
+                  <line x1="208" y1="132" x2="268" y2="132" />
+                  <line x1="268" y1="44" x2="268" y2="132" />
+                  <line x1="268" y1="88" x2="308" y2="88" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="316" y="52" width="308" height="72" />
+                  <text class="on-ink" x="470" y="76">Postgres</text>
+                  <text class="on-ink code" x="470" y="100" font-size="13">prepare: false</text>
+                </svg>
+              </figure>
+              <p>
+                <code>prepare: false</code> is there so a transaction pooler can sit in front.
+                <code>PLAN_HYBRID_FIX.md</code> says this project already uses Supabase, and it
+                tells the API to use the transaction pooler on port 6543 while the indexer uses the
+                session connection for migrations and long writes. The driver comment names Neon the
+                same way. No region or project id is stored in the repo.
+              </p>
+              <p class="file">server/db/client.ts, PLAN_HYBRID_FIX.md, .env.example</p>
+            </details>
+            <details class="note" id="note-host-7" name="host">
+              <summary><h3>Preview and CI</h3></summary>
+              <figure class="diagram">
+                <svg
+                  viewBox="0 0 640 150"
+                  font-size="16"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect x="8" y="12" width="150" height="52" />
+                  <text x="83" y="38">pull request</text>
+                  <line x1="158" y1="38" x2="190" y2="38" marker-end="url(#arch-arrow)" />
+                  <rect class="ink" x="198" y="12" width="168" height="52" />
+                  <text class="on-ink code" x="282" y="38">vercel:build</text>
+                  <line x1="366" y1="38" x2="398" y2="38" marker-end="url(#arch-arrow)" />
+                  <rect x="406" y="12" width="218" height="52" />
+                  <text x="515" y="38">preview URL</text>
+                  <rect x="8" y="88" width="150" height="52" />
+                  <text x="83" y="114">CI job</text>
+                  <line x1="158" y1="114" x2="190" y2="114" marker-end="url(#arch-arrow)" />
+                  <rect x="198" y="88" width="426" height="52" />
+                  <text x="411" y="106">Postgres 17</text>
+                  <text class="code" x="411" y="126" font-size="13">
+                    tests only, not the Vercel database
+                  </text>
+                </svg>
+              </figure>
+              <p>
+                Pull requests run <code>.github/workflows/preview.yml</code>, skipped for
+                Dependabot. The job runs <code>vercel:build</code> and
+                <code>vercel deploy --prebuilt --target preview</code>. CI brings its own Postgres
+                17 for tests. That database is not the one Vercel reads. ADR 0005’s 8004scan proxy
+                is superseded: the owned stores are the source, and 8004scan remains a comparison on
+                the agent page.
+              </p>
+              <p class="file">
+                .github/workflows/preview.yml, .github/workflows/ci.yml, docs/adr/0006
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <p>
+          Drawn from this repo: server/app.ts, server/index.ts, api/index.ts, server/indexer/run.ts,
+          server/db/client.ts, compose.yaml, Dockerfile, vercel.json, scripts/build-vercel.ts,
+          shared/indexPolicy.ts, and docs/adr/0006. Arrow keys move the step. Play walks the path.
+        </p>
+      </footer>
+    </div>
+    <script>
+      const stories = [...document.querySelectorAll('.story')];
+      const tabs = [...document.querySelectorAll('[data-tab]')];
+      const tablist = document.querySelector('.tablist');
+      const known = new Set(['read', 'index', 'host']);
+      const STEP_MS = 1500;
+
+      function storyFromHash() {
+        const id = location.hash.replace('#', '');
+        return known.has(id) ? id : 'read';
+      }
+
+      function nodesOf(story) {
+        return [...story.querySelectorAll('.node')];
+      }
+
+      function notesOf(story) {
+        return [...story.querySelectorAll('.note')];
+      }
+
+      function place(story) {
+        const nodes = nodesOf(story);
+        const index = Number(story.dataset.step || 0);
+        const node = nodes[index];
+        const drawing = story.querySelector('.drawing');
+        if (!node || !drawing) return;
+        const y = node.offsetTop + node.offsetHeight / 2 - 4;
+        drawing.style.setProperty('--y', `${y}px`);
+        drawing.style.setProperty(
+          '--progress',
+          String(nodes.length < 2 ? 1 : index / (nodes.length - 1))
+        );
+      }
+
+      function setPlayLabel(story, label) {
+        story.querySelector('[data-play]').textContent = label;
+      }
+
+      function pause(story, label) {
+        story.dataset.playing = 'false';
+        clearTimeout(story._timer);
+        const atEnd = Number(story.dataset.step || 0) >= nodesOf(story).length - 1;
+        setPlayLabel(story, label || (atEnd ? 'Play again' : 'Play the path'));
+      }
+
+      function pauseAll() {
+        for (const story of stories) {
+          if (story.dataset.playing === 'true') pause(story);
+        }
+      }
+
+      function choose(story, index, options = {}) {
+        const nodes = nodesOf(story);
+        const notes = notesOf(story);
+        const next = Math.max(0, Math.min(index, nodes.length - 1));
+        story.dataset.step = String(next);
+        nodes.forEach((node, i) => {
+          if (i === next) node.setAttribute('aria-current', 'step');
+          else node.removeAttribute('aria-current');
+        });
+        notes.forEach((note, i) => {
+          note.open = i === next;
+        });
+        const count = story.querySelector('.count');
+        const name = nodes[next].querySelector('.name').textContent;
+        count.textContent = `Step ${next + 1} of ${nodes.length}. ${name}`;
+        story.querySelector('[data-prev]').disabled = next === 0;
+        story.querySelector('[data-next]').disabled = next === nodes.length - 1;
+        place(story);
+        if (!options.keepPlaying) pause(story);
+        if (options.focus) nodes[next].focus();
+      }
+
+      function play(story) {
+        pauseAll();
+        const nodes = nodesOf(story);
+        let index = Number(story.dataset.step || 0);
+        if (index >= nodes.length - 1) {
+          choose(story, 0, { keepPlaying: true });
+          index = 0;
+        }
+        story.dataset.playing = 'true';
+        setPlayLabel(story, 'Pause');
+        const tick = () => {
+          if (story.dataset.playing !== 'true') return;
+          const current = Number(story.dataset.step || 0);
+          if (current >= nodesOf(story).length - 1) {
+            pause(story, 'Play again');
+            return;
+          }
+          choose(story, current + 1, { keepPlaying: true });
+          story._timer = setTimeout(tick, STEP_MS);
+        };
+        story._timer = setTimeout(tick, STEP_MS);
+      }
+
+      function show(id, mode) {
+        const next = known.has(id) ? id : 'read';
+        for (const story of stories) {
+          const on = story.id === next;
+          if (on) story.hidden = false;
+          else story.hidden = 'until-found';
+        }
+        for (const tab of tabs) {
+          const on = tab.dataset.tab === next;
+          tab.setAttribute('aria-selected', on ? 'true' : 'false');
+          tab.toggleAttribute('focusgroupstart', on);
+          if (on) {
+            const start = tab.offsetLeft;
+            const end = start + tab.offsetWidth;
+            if (start < tablist.scrollLeft) tablist.scrollLeft = start;
+            else if (end > tablist.scrollLeft + tablist.clientWidth) {
+              tablist.scrollLeft = end - tablist.clientWidth;
+            }
+          }
+        }
+        if (mode === 'push' && location.hash !== `#${next}`) {
+          history.pushState({ story: next }, '', `#${next}`);
+        }
+        pauseAll();
+        const current = document.getElementById(next);
+        if (current) place(current);
+      }
+
+      if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
+        tablist.setAttribute('role', 'tablist');
+        for (const tab of tabs) tab.setAttribute('role', 'tab');
+        tablist.addEventListener('keydown', (event) => {
+          const items = [...tablist.querySelectorAll('[data-tab]')];
+          const index = items.indexOf(document.activeElement);
+          if (index < 0) return;
+          let target = null;
+          if (event.key === 'ArrowRight') target = items[(index + 1) % items.length];
+          if (event.key === 'ArrowLeft') target = items[(index - 1 + items.length) % items.length];
+          if (event.key === 'Home') target = items[0];
+          if (event.key === 'End') target = items[items.length - 1];
+          if (!target) return;
+          event.preventDefault();
+          target.focus();
+        });
+      }
+
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => show(tab.dataset.tab, 'push'));
+      }
+
+      for (const story of stories) {
+        story.addEventListener('beforematch', () => show(story.id, 'push'));
+        const nodes = nodesOf(story);
+        nodes.forEach((node, index) => {
+          node.addEventListener('click', (event) => {
+            event.preventDefault();
+            choose(story, index, { focus: false });
+          });
+        });
+        story.querySelector('.drawing').addEventListener('keydown', (event) => {
+          const items = nodesOf(story);
+          const index = items.indexOf(document.activeElement);
+          if (index < 0) return;
+          let next = null;
+          if (event.key === 'ArrowDown' || event.key === 'ArrowRight')
+            next = Math.min(index + 1, items.length - 1);
+          if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = Math.max(index - 1, 0);
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = items.length - 1;
+          if (next === null || next === index) return;
+          event.preventDefault();
+          choose(story, next, { focus: true });
+        });
+        notesOf(story).forEach((note, index) => {
+          note.querySelector('summary').addEventListener('click', (event) => {
+            if (!document.documentElement.classList.contains('is-ready')) return;
+            event.preventDefault();
+            choose(story, index);
+          });
+        });
+        story.querySelector('[data-play]').addEventListener('click', () => {
+          if (story.dataset.playing === 'true') pause(story, 'Play the path');
+          else play(story);
+        });
+        story.querySelector('[data-prev]').addEventListener('click', () => {
+          choose(story, Number(story.dataset.step || 0) - 1);
+        });
+        story.querySelector('[data-next]').addEventListener('click', () => {
+          choose(story, Number(story.dataset.step || 0) + 1);
+        });
+        story.dataset.step = '0';
+        story.dataset.playing = 'false';
+      }
+
+      document.documentElement.classList.add('is-ready');
+      show(storyFromHash(), 'silent');
+      for (const story of stories) place(story);
+
+      window.addEventListener('popstate', () => show(storyFromHash(), 'silent'));
+      window.addEventListener('resize', () => {
+        for (const story of stories) place(story);
+      });
+      if (document.fonts)
+        document.fonts.ready.then(() => {
+          for (const story of stories) place(story);
+        });
+    </script>
+  </body>
+</html>

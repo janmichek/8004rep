@@ -33,6 +33,7 @@ services:
     stdin_open: true
     tty: true
 
+  # Tip keeper: primary chains stay fresh and run metadata/scorer.
   indexer:
     build:
       context: .
@@ -41,9 +42,40 @@ services:
     container_name: 8004rep-indexer
     init: true
     command: ['bun', 'server/indexer/run.ts']
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgres://rep:rep@postgres:5432/rep
-      INDEXER_POLL_MS: '15000'
+      INDEXER_POLL_MS: '3000'
+      INDEXER_CHAIN_CONCURRENCY: '8'
+      INDEXER_MAX_CHUNKS: '50'
+      INDEXER_PRIMARY_CHAINS: '1,8453,137,42161,10,56,84532,11155111'
+      INDEXER_CHAINS: '1,8453,137,42161,10,56,84532,11155111'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Backfill worker: remaining chains, high chunk budget, no derived refresh.
+  indexer-backfill:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: 8004rep
+    container_name: 8004rep-indexer-backfill
+    init: true
+    command: ['bun', 'server/indexer/run.ts']
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://rep:rep@postgres:5432/rep
+      INDEXER_POLL_MS: '2000'
+      INDEXER_CHAIN_CONCURRENCY: '12'
+      INDEXER_MAX_CHUNKS: '500'
+      INDEXER_SKIP_DERIVED: '1'
+      INDEXER_CHAINS: '5042,2345,143,167000,100,59144,42220,534352,4326,43114,1187947933,5000,196,1868,360,1088,10088,45056,1776,4217,42,4663,9745,421614,80002,10143,5003'
     depends_on:
       postgres:
         condition: service_healthy

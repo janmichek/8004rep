@@ -37,8 +37,9 @@ export function useAgentsFeed(args: {
     [chainsQuery.data]
   );
 
-  const indexedCount = envChains.filter((chain) => isChainIndexedFresh(chain)).length;
-  const selectedFresh = selectedChain ? isChainIndexedFresh(selectedChain) : indexedCount > 0;
+  const freshCount = envChains.filter((chain) => isChainIndexedFresh(chain)).length;
+  const indexedCount = envChains.filter((chain) => chain.indexed).length;
+  const selectedFresh = selectedChain ? isChainIndexedFresh(selectedChain) : freshCount > 0;
 
   const agentsQuery = useQuery({
     queryKey: [
@@ -145,10 +146,6 @@ function fallbackPage(
   error: Error
 ): (IndexedAgentPage & { live: boolean }) | Promise<IndexedAgentPage & { live: boolean }> {
   if (input.chainId !== undefined && unavailable(error)) return livePage(input);
-
-  if (input.chainId === undefined && !input.fresh && unavailable(error)) {
-    return { items: [], total: 0, hasMore: false, live: false };
-  }
 
   throw error;
 }

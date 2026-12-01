@@ -1,5 +1,6 @@
 import { DAY_ROWS, cellTitle } from './activityMath';
 import type { ActivityCell } from './activityMath';
+import { Hint } from './Hint';
 
 type Props = {
   weeks: (ActivityCell | null)[][];
@@ -47,12 +48,12 @@ export function ActivityGridWeeks({ weeks, year, labels }: Props) {
                 <div key={key} className="week">
                   {slots.map((slot) =>
                     slot.cell ? (
-                      <span
-                        key={slot.key}
-                        className={`cell l${slot.cell.level}`}
-                        title={cellTitle(slot.cell)}
-                        aria-label={cellTitle(slot.cell)}
-                      />
+                      <Hint key={slot.key} text={cellTitle(slot.cell)} plain>
+                        <span
+                          className={`cell l${slot.cell.level}`}
+                          aria-label={cellTitle(slot.cell)}
+                        />
+                      </Hint>
                     ) : (
                       <span key={slot.key} className="cell pad" aria-hidden="true" />
                     )

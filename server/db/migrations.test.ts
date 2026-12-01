@@ -76,6 +76,7 @@ describe('loadMigrations', () => {
       '0002_second.sql': 'SELECT 2;',
       '0001_first.sql': 'SELECT 1;',
       'README.md': '# not a migration',
+      '._0001_first.sql': 'not a migration',
     });
 
     const migrations = await loadMigrations(dir);

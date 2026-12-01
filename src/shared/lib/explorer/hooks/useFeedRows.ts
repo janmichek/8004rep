@@ -64,7 +64,8 @@ export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps?: 
 
       return loadFeedWindow(source, {}, options);
     },
-    liveEnabled
+    liveEnabled,
+    'feed'
   );
 
   const rows = useMemo<FeedbackEvent[]>(

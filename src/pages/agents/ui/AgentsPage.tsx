@@ -4,10 +4,21 @@ import { AgentsResults } from './AgentsResults';
 import { AgentsToolbar } from './AgentsToolbar';
 import { useAgentsView } from './useAgentsView';
 
+function directoryUnindexed(feed: ReturnType<typeof useAgentsView>['feed']): boolean {
+  return (
+    feed.selectedChain === undefined &&
+    feed.chains !== undefined &&
+    feed.indexedCount === 0 &&
+    feed.agentsQuery.isFetched &&
+    !feed.agentsQuery.isError &&
+    (feed.agentsQuery.data?.total ?? 0) === 0
+  );
+}
+
 export function AgentsPage() {
   const view = useAgentsView();
   const { feed, state, pinned } = view;
-  const unindexed = false;
+  const unindexed = directoryUnindexed(feed);
 
   return (
     <>

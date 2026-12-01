@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Star } from 'lucide-react';
-import { BrandMark, SourceBadge, WalletMenu } from '../shared/ui';
+import { BrandMark, Hint, SourceBadge, WalletMenu } from '../shared/ui';
 import { EnvSwitch } from '../features/env-switch';
 import { HeaderNetworkSwitch } from '../features/network-picker';
 import type { NetworkEnv, ResolvedSource } from '../shared/lib/explorer';
@@ -58,16 +58,17 @@ export function Topbar({
         <HeaderNetworkSwitch slug={routeSlug} activeSlug={activeSlug} />
         <EnvSwitch onSwitch={onSwitch} />
         {showSource ? <SourceBadge resolved={resolved} /> : null}
-        <Link
-          className="star-link"
-          to="/starred"
-          activeProps={activeProps}
-          aria-label={`Starred (${starCount})`}
-          title="Starred agents, owners and reviewers"
-        >
-          <Star size={15} aria-hidden="true" />
-          {starCount > 0 ? <span className="star-count">{starCount}</span> : null}
-        </Link>
+        <Hint text="Starred agents, owners and reviewers" plain>
+          <Link
+            className="star-link"
+            to="/starred"
+            activeProps={activeProps}
+            aria-label={`Starred (${starCount})`}
+          >
+            <Star size={15} aria-hidden="true" />
+            {starCount > 0 ? <span className="star-count">{starCount}</span> : null}
+          </Link>
+        </Hint>
         <WalletMenu activeSlug={activeSlug} />
       </div>
     </header>

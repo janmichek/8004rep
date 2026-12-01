@@ -17,9 +17,11 @@ type HintChild = ReactElement<{
 }>;
 
 type Props = {
-  text?: string;
+  text?: string | undefined;
   /** Docs page section id to land on. Without it the link opens the Docs page top. */
   docs?: string | undefined;
+  /** Truncated values / labels: app popup only, no Docs “More” link. */
+  plain?: boolean | undefined;
   children: HintChild;
 };
 
@@ -50,7 +52,7 @@ function cancelHide() {
  * leave the trigger and enter the bubble before React re-renders, and cancelling
  * the actual timer synchronously is what keeps the hint open on that crossing.
  */
-export function Hint({ text, docs, children }: Props) {
+export function Hint({ text, docs, plain, children }: Props) {
   const [spot, setSpot] = useState<Spot | null>(null);
 
   useEffect(
@@ -111,9 +113,11 @@ export function Hint({ text, docs, children }: Props) {
               onMouseLeave={scheduleHide}
             >
               <span className="hint-text">{text}</span>
-              <Link className="hint-more" to="/docs" hash={docs ?? ''}>
-                More
-              </Link>
+              {plain ? null : (
+                <Link className="hint-more" to="/docs" hash={docs ?? ''}>
+                  More
+                </Link>
+              )}
             </span>,
             document.body
           )

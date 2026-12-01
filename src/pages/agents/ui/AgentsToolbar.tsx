@@ -1,9 +1,20 @@
 import { ChainName, SelectMenu, Skeleton } from '../../../shared/ui';
 
-function agentCountLabel(unindexed: boolean, loading: boolean, total: number | undefined) {
+function agentCountLabel(
+  unindexed: boolean,
+  loading: boolean,
+  total: number | undefined,
+  readingLive: boolean
+) {
   if (unindexed) return <span className="agents-count">not indexed yet</span>;
 
-  if (loading || total === undefined) return <Skeleton width="7em" height="0.8em" />;
+  if (loading) return <Skeleton width="7em" height="0.8em" />;
+
+  if (total === undefined) {
+    if (readingLive) return null;
+
+    return <Skeleton width="7em" height="0.8em" />;
+  }
 
   return <span className="agents-count">{total.toLocaleString()} registered</span>;
 }
@@ -46,7 +57,7 @@ export function AgentsToolbar({
     })),
   ];
 
-  const countLabel = agentCountLabel(unindexed, loading, total);
+  const countLabel = agentCountLabel(unindexed, loading, total, readingLive);
 
   return (
     <div className="agents-toolbar">

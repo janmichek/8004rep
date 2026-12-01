@@ -1,5 +1,6 @@
 import type { ReputationReport } from '../../../lib/explorer/data/reputation/report';
 import { formatNumber } from '../../../lib/explorer';
+import { Hint } from '../Hint';
 import { PanelTable } from '../PanelTable';
 
 export function OverviewTelemetry({ rep }: { rep: ReputationReport }) {
@@ -22,9 +23,9 @@ export function OverviewTelemetry({ rep }: { rep: ReputationReport }) {
       {rep.telemetry.map((entry) => (
         <tr key={entry.tag}>
           <td>
-            <span className="chip clip-chip" title={entry.label}>
-              {entry.label}
-            </span>
+            <Hint text={entry.label} plain>
+              <span className="chip clip-chip">{entry.label}</span>
+            </Hint>
           </td>
           <td className="num">{entry.rows}</td>
           <td className="num">{entry.clients}</td>

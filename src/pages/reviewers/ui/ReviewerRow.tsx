@@ -29,15 +29,21 @@ export function ReviewerRow({ reviewer, all, onOpen }: Props) {
       }}
     >
       <td>
-        <span className="address-mark mono" title={reviewer.address}>
-          <AddressIdenticon address={reviewer.address} />
-          {shortAddress(reviewer.address)}
-        </span>
+        <Hint text={reviewer.address} plain>
+          <span className="address-mark mono">
+            <AddressIdenticon address={reviewer.address} />
+            {shortAddress(reviewer.address)}
+          </span>
+        </Hint>
       </td>
       <td className="num">{reviewer.rows}</td>
       <td className="num">{reviewer.agents}</td>
       {all ? (
-        <td title={networkNames(reviewer.chainIds)}>{networkNames(reviewer.chainIds)}</td>
+        <td>
+          <Hint text={networkNames(reviewer.chainIds)} plain>
+            <span>{networkNames(reviewer.chainIds)}</span>
+          </Hint>
+        </td>
       ) : null}
       <td className="num">
         {reviewer.ratingAverage === null ? '—' : formatNumber(reviewer.ratingAverage)}

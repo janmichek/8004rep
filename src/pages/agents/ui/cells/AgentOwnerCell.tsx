@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { shortAddress, type ChainInfo, type IndexedAgent } from '../../../../shared/lib/explorer';
-import { AddressIdenticon } from '../../../../shared/ui';
+import { AddressIdenticon, Hint } from '../../../../shared/ui';
 
 type Props = {
   agent: IndexedAgent;
@@ -26,23 +26,24 @@ export function AgentOwnerCell({ agent, known }: Props) {
   if (!known) {
     return (
       <td>
-        <span className="address-mark mono" title={agent.owner}>
-          {mark}
-        </span>
+        <Hint text={agent.owner} plain>
+          <span className="address-mark mono">{mark}</span>
+        </Hint>
       </td>
     );
   }
 
   return (
     <td>
-      <Link
-        to="/owners/$slug/$address"
-        params={{ slug: known.slug, address: agent.owner }}
-        className="address-mark mono"
-        title={agent.owner}
-      >
-        {mark}
-      </Link>
+      <Hint text={agent.owner} plain>
+        <Link
+          to="/owners/$slug/$address"
+          params={{ slug: known.slug, address: agent.owner }}
+          className="address-mark mono"
+        >
+          {mark}
+        </Link>
+      </Hint>
     </td>
   );
 }

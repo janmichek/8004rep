@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { errorMessage, probeEndpoint, type EndpointProbe as Probe } from '../../../shared/lib/explorer';
+import {
+  errorMessage,
+  probeEndpoint,
+  type EndpointProbe as Probe,
+} from '../../../shared/lib/explorer';
+import { Hint } from '../../../shared/ui';
 
 type State = { loading: boolean; result?: Probe; error?: string };
 
@@ -25,13 +30,12 @@ function ProbeResult({ state }: { state: State }) {
   if (state.error) return <span className="probe-bad">check failed</span>;
   if (!state.result) return null;
 
+  const tip = [state.result.finalUrl, state.result.contentType].filter(Boolean).join(' · ');
+
   return (
-    <span
-      className={resultTone(state.result)}
-      title={[state.result.finalUrl, state.result.contentType].filter(Boolean).join(' · ')}
-    >
-      {resultText(state.result)}
-    </span>
+    <Hint text={tip || undefined} plain>
+      <span className={resultTone(state.result)}>{resultText(state.result)}</span>
+    </Hint>
   );
 }
 

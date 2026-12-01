@@ -3,6 +3,7 @@ import { addressExplorerUrl, shortAddress } from '../../lib/explorer';
 import type { ChainInfo } from '../../lib/explorer';
 import type { Feedback } from '../../lib/explorer/data/types';
 import { AddressIdenticon } from '../marks/AddressIdenticon';
+import { Hint } from './Hint';
 
 type Props = {
   row: Feedback;
@@ -27,10 +28,9 @@ export function FeedbackReviewerCell({ row, chain, renderReviewer }: Props) {
         </a>
       )}
       {row.index !== undefined ? (
-        <small className="muted" title="Feedback index of this reviewer on this agent">
-          {' '}
-          #{row.index}
-        </small>
+        <Hint text="Feedback index of this reviewer on this agent" plain>
+          <small className="muted"> #{row.index}</small>
+        </Hint>
       ) : null}
     </td>
   );

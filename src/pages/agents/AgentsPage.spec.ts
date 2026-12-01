@@ -145,6 +145,79 @@ test('sorts the table by score and feedback through the URL', async ({ page }) =
     .toBe(true);
 });
 
+function network<T extends object>(overrides: T) {
+  const base = networks[0];
+
+  if (!base) throw new Error('missing network fixture');
+
+  return { ...base, ...overrides };
+}
+
+test('shows the agent API failure instead of an empty directory', async ({ page }) => {
+  await page.route(/\/api\/networks$/, (route) => route.fulfill({ json: networks }));
+  await page.route(/\/api\/agents(\?|$)/, (route) =>
+    route.fulfill({ status: 503, json: { error: 'Agents are unavailable' } })
+  );
+
+  await page.goto('/agents/all');
+
+  await expect(page.getByText(/Could not load agents/)).toBeVisible({ timeout: 20_000 });
+});
+
+test('says no networks are indexed when the directory has no indexed chains', async ({ page }) => {
+  const idle = network({
+    indexed: false,
+    syncStatus: 'idle',
+    lastIndexedBlock: null,
+    syncedAt: null,
+    headBlock: null,
+    lagBlocks: null,
+  });
+
+  await page.route(/\/api\/networks$/, (route) => route.fulfill({ json: [idle] }));
+  await page.route(/\/api\/agents(\?|$)/, (route) =>
+    route.fulfill({ json: { items: [], total: 0, hasMore: false } })
+  );
+
+  await page.goto('/agents/all');
+
+  await expect(page.locator('.agents-count').first()).toHaveText('not indexed yet');
+  await expect(page.locator('.state.muted')).toHaveText(
+    'No networks are indexed yet. Select a single network to read live from the chain.'
+  );
+});
+
+test('counts indexed chains even when their cursor is older than the fresh window', async ({
+  page,
+}) => {
+  const stale = network({
+    indexed: true,
+    syncedAt: 1_700_000_000,
+  });
+
+  const idle = network({
+    code: 'ETH',
+    name: 'Ethereum',
+    shortName: 'Ethereum',
+    slug: 'ethereum',
+    chainId: 1,
+    indexed: false,
+    syncStatus: 'idle',
+    lastIndexedBlock: null,
+    syncedAt: null,
+    headBlock: null,
+    lagBlocks: null,
+  });
+
+  await page.route(/\/api\/networks$/, (route) => route.fulfill({ json: [stale, idle] }));
+  await page.route(/\/api\/agents(\?|$)/, (route) => route.fulfill({ json: listPage }));
+
+  await page.goto('/agents/all');
+
+  await expect(page.locator('.agents-meta')).toContainText('1 of 2 indexed');
+  await expect(page.locator('.agents-count').first()).toHaveText('2 registered');
+});
+
 test('shows an empty directory when a chain has no registered agents', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('8004rep:env', 'testnet'));
   await page.route(/publicnode\.com|thegraph\.com|tenderly\.co/, (route) => route.abort());

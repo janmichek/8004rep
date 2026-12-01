@@ -7,7 +7,7 @@ import {
   shortAddress,
   type OwnerEntry,
 } from '../../../shared/lib/explorer';
-import { AddressIdenticon, OwnerScaleChip } from '../../../shared/ui';
+import { AddressIdenticon, Hint, OwnerScaleChip } from '../../../shared/ui';
 import { OwnerLatestCell } from './OwnerLatestCell';
 import { OwnerNetworksCell } from './OwnerNetworksCell';
 
@@ -46,10 +46,12 @@ export function OwnerRow({ owner, slug, showNetworks }: Props) {
       }}
     >
       <td>
-        <span className="address-mark mono" title={owner.owner}>
-          <AddressIdenticon address={owner.owner} />
-          {shortAddress(owner.owner)}
-        </span>
+        <Hint text={owner.owner} plain>
+          <span className="address-mark mono">
+            <AddressIdenticon address={owner.owner} />
+            {shortAddress(owner.owner)}
+          </span>
+        </Hint>
       </td>
       <td className="num">{owner.agents}</td>
       <td>{scale ? <OwnerScaleChip scale={scale} /> : null}</td>

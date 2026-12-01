@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Hint } from '../explorer/Hint';
 import { hashText } from './hash';
 
 type Props = {
@@ -115,25 +116,23 @@ export function ChainIcon({ chainId, name, size = 16 }: Props) {
 
   if (!file) {
     return (
-      <span
-        className="chain-icon chain-icon-fallback"
-        style={{ width: size, height: size, background: `hsl(${hue} 62% 42%)` }}
-        aria-hidden="true"
-        title={label}
-      >
-        {label.trim().charAt(0).toUpperCase() || '?'}
-      </span>
+      <Hint text={label} plain>
+        <span
+          className="chain-icon chain-icon-fallback"
+          style={{ width: size, height: size, background: `hsl(${hue} 62% 42%)` }}
+          aria-hidden="true"
+        >
+          {label.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+      </Hint>
     );
   }
 
   return (
-    <span
-      className="chain-icon"
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-      title={label}
-    >
-      <img src={`/chains/${file}`} alt="" loading="lazy" decoding="async" />
-    </span>
+    <Hint text={label} plain>
+      <span className="chain-icon" style={{ width: size, height: size }} aria-hidden="true">
+        <img src={`/chains/${file}`} alt="" loading="lazy" decoding="async" />
+      </span>
+    </Hint>
   );
 }

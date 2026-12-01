@@ -92,7 +92,8 @@ async function loadChains<T>(
 export function useChainLoad<T>(
   scope: Scope,
   loadOne: (chain: ChainInfo, previous: T | undefined) => Promise<T>,
-  enabled = true
+  enabled = true,
+  namespace = 'chain'
 ) {
   const [values, setValues] = useState<Record<number, T>>({});
   const [loaded, setLoaded] = useState(false);
@@ -103,9 +104,11 @@ export function useChainLoad<T>(
   const valuesRef = useRef(values);
   const scopeRef = useRef(scope);
   const loadOneRef = useRef(loadOne);
+  const namespaceRef = useRef(namespace);
   valuesRef.current = values;
   scopeRef.current = scope;
   loadOneRef.current = loadOne;
+  namespaceRef.current = namespace;
 
   const load = useCallback(async (extend = false) => {
     const current = ++runRef.current;
@@ -116,7 +119,10 @@ export function useChainLoad<T>(
       const remembered: Record<number, T> = {};
 
       for (const chain of scopeRef.current.chains) {
-        const hit = cachedValue<T>(`${scopeRef.current.key}:${chain.chainId}`, now);
+        const hit = cachedValue<T>(
+          `${namespaceRef.current}:${scopeRef.current.key}:${chain.chainId}`,
+          now
+        );
 
         if (hit !== undefined) remembered[chain.chainId] = hit;
       }
@@ -132,7 +138,11 @@ export function useChainLoad<T>(
         (chain) => loadOneRef.current(chain, extend ? valuesRef.current[chain.chainId] : undefined),
         (chain, value) => {
           if (current !== runRef.current) return;
-          remember(`${scopeRef.current.key}:${chain.chainId}`, value, Date.now());
+          remember(
+            `${namespaceRef.current}:${scopeRef.current.key}:${chain.chainId}`,
+            value,
+            Date.now()
+          );
           const next = { ...valuesRef.current, [chain.chainId]: value };
           valuesRef.current = next;
           setValues(next);
@@ -159,7 +169,7 @@ export function useChainLoad<T>(
     if (!enabled) return;
 
     void load();
-  }, [scope.key, enabled, load]);
+  }, [scope.key, enabled, namespace, load]);
 
   const memo = useMemo(
     () => ({ values, loaded, failed, error, loading, load }),

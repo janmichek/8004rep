@@ -1,4 +1,5 @@
 import { formatNumber, formatScore, type IndexedAgent } from '../../../../shared/lib/explorer';
+import { Hint } from '../../../../shared/ui';
 
 type Props = { agent: IndexedAgent };
 
@@ -27,16 +28,18 @@ export function AgentScoreCell({ agent }: Props) {
   const score = Math.max(0, Math.min(100, agent.score));
 
   return (
-    <td className="score-cell" title={intervalTitle(agent)}>
-      <span className="score-cell-inner">
-        <span className="score-main">
-          <span className="score-label">{formatScore(Math.round(score * 10) / 10)}</span>
-          <span className="chip score-confidence">{agent.confidence}</span>
+    <td className="score-cell">
+      <Hint text={intervalTitle(agent)} plain>
+        <span className="score-cell-inner">
+          <span className="score-main">
+            <span className="score-label">{formatScore(Math.round(score * 10) / 10)}</span>
+            <span className="chip score-confidence">{agent.confidence}</span>
+          </span>
+          <span className="score-track" aria-hidden="true">
+            <span className="score-fill" style={{ width: `${score}%` }} />
+          </span>
         </span>
-        <span className="score-track" aria-hidden="true">
-          <span className="score-fill" style={{ width: `${score}%` }} />
-        </span>
-      </span>
+      </Hint>
     </td>
   );
 }

@@ -2,9 +2,19 @@ import { serveStatic } from 'hono/bun';
 import type { AgentPage } from '../shared/schemas';
 import { createApp } from './app';
 import { createTtlCache } from './cache';
+import { createSql } from './db/client';
+import { migrateFromDisk } from './db/migrations';
 
 const AGENT_CACHE_TTL_MS = 60_000;
 const AGENT_CACHE_MAX_ENTRIES = 500;
+
+const databaseUrl = process.env['DATABASE_URL']?.trim();
+
+if (databaseUrl) {
+  const db = createSql(databaseUrl);
+  await migrateFromDisk(db);
+  await db.close();
+}
 
 const app = createApp({
   agentCache: createTtlCache<AgentPage>(AGENT_CACHE_TTL_MS, AGENT_CACHE_MAX_ENTRIES, Date.now),

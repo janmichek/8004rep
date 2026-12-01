@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { Bot, MessagesSquare, Star } from 'lucide-react';
 import { chainById, shortAddress, useWallet } from '../../lib/explorer';
 import { AddressIdenticon } from '../marks/AddressIdenticon';
+import { Hint } from '../explorer/Hint';
 
 type Props = {
   /** A real chain slug for the route; the wallet's chain wins when it is known. */
@@ -22,7 +23,9 @@ export function WalletScope({ slug }: Props) {
       <span className="wallet-scope-id">
         <AddressIdenticon address={wallet.address} size={20} />
         <b>Your wallet</b>
-        <code title={wallet.address}>{shortAddress(wallet.address)}</code>
+        <Hint text={wallet.address} plain>
+          <code>{shortAddress(wallet.address)}</code>
+        </Hint>
       </span>
       <nav className="wallet-scope-links">
         <Link to="/owners/$slug/$address" params={{ slug: target, address: wallet.address }}>

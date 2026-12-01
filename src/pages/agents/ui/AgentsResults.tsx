@@ -47,7 +47,9 @@ export function AgentsResults(props: Props) {
     let message = 'No agents registered yet.';
 
     if (props.unindexed) {
-      message = `${props.networkName ?? 'This network'} is not indexed yet.`;
+      message = props.networkName
+        ? `${props.networkName} is not indexed yet.`
+        : 'No networks are indexed yet. Select a single network to read live from the chain.';
     } else if (props.q) {
       message = `No agent matches “${props.q}”.`;
     }

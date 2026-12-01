@@ -22,7 +22,8 @@ export function createOwnerRoutes(store: OwnerStore): Hono {
       c.header('cache-control', CACHE_CONTROL);
 
       return c.json(directory);
-    } catch {
+    } catch (error) {
+      console.error('GET /owners failed', error);
       c.header('cache-control', NO_STORE);
 
       return c.json({ error: 'Owners are unavailable' }, 503);

@@ -66,9 +66,12 @@ function rpcFor(record: ChainRecord): ChainRpc {
 }
 
 const once = process.argv.includes('--once');
-const pollMs = Number(process.env['INDEXER_POLL_MS'] ?? 15_000);
-const chainConcurrency = Number(process.env['INDEXER_CHAIN_CONCURRENCY'] ?? 4);
-const maxChunks = Number(process.env['INDEXER_MAX_CHUNKS'] ?? 25);
+const pollMs = Number(process.env['INDEXER_POLL_MS'] ?? 5_000);
+const chainConcurrency = Number(process.env['INDEXER_CHAIN_CONCURRENCY'] ?? 12);
+const maxChunks = Number(process.env['INDEXER_MAX_CHUNKS'] ?? 200);
+
+const skipDerived =
+  process.env['INDEXER_SKIP_DERIVED'] === '1' || process.env['INDEXER_SKIP_DERIVED'] === 'true';
 
 const chains = orderedChains(
   CHAIN_CATALOG,
@@ -130,7 +133,8 @@ async function refreshDerived(): Promise<void> {
 }
 
 while (lifecycle.running) {
-  await Promise.all([syncAll(), refreshDerived()]);
+  if (skipDerived) await syncAll();
+  else await Promise.all([syncAll(), refreshDerived()]);
 
   if (once) break;
   await new Promise((resolve) => setTimeout(resolve, pollMs));

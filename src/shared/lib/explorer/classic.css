@@ -2421,11 +2421,15 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  width: 100%;
   padding: 6px 8px;
+  border: 0;
   border-radius: 4px;
+  background: transparent;
   outline: none;
   cursor: pointer;
   user-select: none;
+  text-align: left;
 }
 
 .select-item[data-highlighted] {
@@ -4378,7 +4382,9 @@ tr.starred td {
   width: max-content;
 }
 
-.select-item:hover {
+.select-item:hover,
+.select-item:focus-visible {
+  border: 0;
   background: color-mix(in srgb, var(--line) 80%, transparent);
 }
 
