@@ -21,7 +21,7 @@ function feedbackQuery(scope: Scope): FeedbackListQuery {
   return params;
 }
 
-function freshScope(scope: Scope, networks: Network[] | undefined): boolean {
+export function scopeIsFresh(scope: Scope, networks: Network[] | undefined): boolean {
   if (!networks || scope.chains.length === 0) return false;
 
   const count = scope.chains.filter((chain) =>
@@ -35,12 +35,17 @@ function freshScope(scope: Scope, networks: Network[] | undefined): boolean {
  * Newest feedback in the scope. A fresh index is read from the API; anything
  * else falls back to the subgraph or RPC. `load(true)` extends a live window.
  */
-export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps?: number }) {
+export function useFeedRows(
+  scope: Scope,
+  window: { minRows: number; maxSteps?: number },
+  { useIndex = true, enabled = true }: { useIndex?: boolean; enabled?: boolean } = {}
+) {
   const status = useNetworksStatus();
-  const fresh = freshScope(scope, status.data);
+  const scopeFresh = scopeIsFresh(scope, status.data);
+  const fresh = useIndex && scopeFresh;
   const indexed = useQuery({
     queryKey: ['feedbacks', 'indexed', scope.key],
-    enabled: status.isFetched && fresh,
+    enabled: enabled && status.isFetched && fresh,
     queryFn: async () => {
       try {
         return await fetchFeedbacks(feedbackQuery(scope));
@@ -49,11 +54,13 @@ export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps?: 
       }
     },
   });
-  const liveEnabled = status.isFetched && !indexed.isFetching && indexed.data == null;
+  const liveEnabled =
+    enabled && status.isFetched && (useIndex ? !indexed.isFetching && indexed.data == null : true);
   const chainLoad = useChainLoad<FeedWindow>(
     scope,
     async (chain, previous) => {
       const { source } = await sourceFor(chain);
+
       const options: { minRows: number; maxSteps?: number; from?: FeedWindow } = {
         minRows: window.minRows,
       };
@@ -75,10 +82,12 @@ export function useFeedRows(scope: Scope, window: { minRows: number; maxSteps?: 
       ),
     [chainLoad.values]
   );
+
   const hasMore = useMemo(
     () => Object.values(chainLoad.values).some((feed) => feed.cursor),
     [chainLoad.values]
   );
+
   const known = scope.all ? undefined : scope.chains[0];
   const since = known ? chainLoad.values[known.chainId]?.since : undefined;
 

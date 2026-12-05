@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
-import { fetchOwners, type OwnerListQuery } from '../../../shared/api';
+import { useSearch } from '@tanstack/react-router';
+import {
+  fetchOwnerDirectory,
+  type OwnerDirectoryListQuery,
+  type OwnerDirectoryPage,
+} from '../../../shared/api';
 import {
   isChainIndexedFresh,
   loadAgentWindow,
@@ -9,15 +13,21 @@ import {
   useChainLoad,
   useNetworksStatus,
   useScope,
+  type AgentSummary,
   type ChainFailure,
 } from '../../../shared/lib/explorer';
 import type { Network } from '@shared/schemas';
 import type { PageFact } from '../../../shared/ui';
+import { ownersPage, ownersPageSize } from './ownersSearch';
 
 export function useOwnersWindow(slug: string) {
+  const search = useSearch({ from: '/owners/$slug' });
+  const page = ownersPage(search.page);
+  const pageSize = ownersPageSize(search.pageSize);
   const scope = useScope(slug);
-  const indexedOwners = useIndexedOwners(scope);
+  const indexedOwners = useIndexedOwners(scope, page, pageSize);
   const { status, indexed } = indexedOwners;
+  const indexedPage = indexed.data ?? undefined;
 
   const live = useChainLoad(
     scope,
@@ -30,23 +40,15 @@ export function useOwnersWindow(slug: string) {
     'owners'
   );
 
-  const owners = useMemo(
-    () =>
-      indexed.data?.items ??
-      (live.loaded ? ownerDirectory(Object.values(live.values).flat()) : undefined),
-    [indexed.data, live.loaded, live.values]
-  );
-
-  const scanned =
-    indexed.data?.scanned ??
-    Object.values(live.values).reduce((sum, agents) => sum + agents.length, 0);
+  const state = ownersState(indexedPage, live);
 
   const view = ownerView({
-    count: owners?.length,
-    scanned,
+    count: state.total,
+    scanned: state.scanned,
     all: scope.all,
     chainCount: scope.chains.length,
-    loaded: indexed.data !== undefined && indexed.data !== null ? true : live.loaded,
+    loaded: state.loaded,
+    indexed: state.indexed,
   });
 
   const headers = ownerHeaders(scope.all);
@@ -54,27 +56,61 @@ export function useOwnersWindow(slug: string) {
 
   return {
     scope,
-    owners,
+    owners: state.owners,
     facts: view.facts,
     note: view.note,
     headers,
     failed,
-    error: indexed.data ? undefined : live.error,
+    error: state.indexed ? undefined : live.error,
     loading: indexed.isFetching || live.loading,
     load: live.load,
+    page,
+    pageSize,
+    total: state.total,
+    hasMore: state.hasMore,
+    indexed: state.indexed,
   };
 }
 
-function useIndexedOwners(scope: ReturnType<typeof useScope>) {
+function ownersState(
+  indexedPage: OwnerDirectoryPage | undefined,
+  live: { loaded: boolean; values: Record<number, AgentSummary[]> }
+) {
+  if (indexedPage) {
+    return {
+      owners: indexedPage.items,
+      scanned: indexedPage.scanned,
+      total: indexedPage.total,
+      hasMore: indexedPage.hasMore,
+      indexed: true,
+      loaded: true,
+    };
+  }
+
+  const owners = live.loaded ? ownerDirectory(Object.values(live.values).flat()) : undefined;
+
+  return {
+    owners,
+    scanned: Object.values(live.values).reduce((sum, agents) => sum + agents.length, 0),
+    total: owners?.length,
+    hasMore: false,
+    indexed: false,
+    loaded: live.loaded,
+  };
+}
+
+function useIndexedOwners(scope: ReturnType<typeof useScope>, page: number, pageSize: number) {
   const status = useNetworksStatus();
   const fresh = ownersFresh(scope.chains, scope.all, status.data);
 
   const indexed = useQuery({
-    queryKey: ['owners', 'indexed', scope.key],
+    queryKey: ['owners', 'directory', scope.key, page, pageSize],
     enabled: status.isFetched && fresh,
     queryFn: async () => {
       try {
-        return await fetchOwners(ownerQuery(scope.chains, scope.all));
+        return await fetchOwnerDirectory(
+          ownerDirectoryQuery(scope.chains, scope.all, page, pageSize)
+        );
       } catch {
         return null;
       }
@@ -84,8 +120,13 @@ function useIndexedOwners(scope: ReturnType<typeof useScope>) {
   return { status, indexed };
 }
 
-function ownerQuery(chains: { chainId: number; testnet: boolean }[], all: boolean): OwnerListQuery {
-  const params: OwnerListQuery = { window: 100 };
+function ownerDirectoryQuery(
+  chains: { chainId: number; testnet: boolean }[],
+  all: boolean,
+  page: number,
+  pageSize: number
+): OwnerDirectoryListQuery {
+  const params: OwnerDirectoryListQuery = { page, pageSize };
   const first = chains[0];
 
   if (first) params.env = first.testnet ? 'testnet' : 'mainnet';
@@ -115,8 +156,9 @@ function ownerView(input: {
   all: boolean;
   chainCount: number;
   loaded: boolean;
+  indexed: boolean;
 }) {
-  const { count, scanned, all, chainCount, loaded } = input;
+  const { count, scanned, all, chainCount, loaded, indexed } = input;
 
   if (!loaded || count === undefined) {
     const facts: PageFact[] = [];
@@ -126,7 +168,7 @@ function ownerView(input: {
 
   const facts: PageFact[] = [
     { value: count.toLocaleString(), label: 'owners' },
-    { value: scanned.toLocaleString(), label: 'agents scanned' },
+    { value: scanned.toLocaleString(), label: indexed ? 'agents indexed' : 'agents scanned' },
   ];
 
   if (all) facts.push({ value: String(chainCount), label: 'networks' });
@@ -135,7 +177,9 @@ function ownerView(input: {
 
   return {
     facts,
-    note: `Built from the ${scanned.toLocaleString()} newest agents ${where}. An owner may hold more agents in the registry than shown here; open the owner page for the full count.`,
+    note: indexed
+      ? `Built from every indexed agent ${where}, one row per owner address.`
+      : `Built from the ${scanned.toLocaleString()} newest agents ${where}. An owner may hold more agents in the registry than shown here; open the owner page for the full count.`,
   };
 }
 

@@ -3,14 +3,14 @@ import {
   formatNumber,
   networkNames,
   shortAddress,
-  type ReviewerProfile,
+  type ReviewerSummary,
 } from '../../../shared/lib/explorer';
 import { AddressIdenticon, Hint, ReviewerChip } from '../../../shared/ui';
 
 type Props = {
-  reviewer: ReviewerProfile;
+  reviewer: ReviewerSummary;
   all: boolean;
-  onOpen: (reviewer: ReviewerProfile, event?: { target: EventTarget | null }) => void;
+  onOpen: (reviewer: ReviewerSummary, event?: { target: EventTarget | null }) => void;
 };
 
 export function ReviewerRow({ reviewer, all, onOpen }: Props) {

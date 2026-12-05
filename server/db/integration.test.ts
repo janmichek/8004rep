@@ -110,6 +110,14 @@ integration('PostgreSQL integration', () => {
     });
     expect(owners.items[0]?.latest.tokenId).toBe('7');
 
+    const directory = await createOwnerStore(db).listOwnerDirectory({ chain: 8453 });
+    expect(directory).toMatchObject({
+      total: 1,
+      scanned: 1,
+      hasMore: false,
+      items: [{ owner: OWNER, agents: 1, chainIds: [8453] }],
+    });
+
     await indexer.unwind(8453, 99n, {
       chainId: 8453,
       block: 99n,

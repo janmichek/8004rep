@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { pageQueryFields } from './pageQuery';
+
 export {
   agentDetailResponseSchema,
   agentReputationResponseSchema,
@@ -8,6 +10,14 @@ export {
   type AgentReputationResponse,
   type ReputationSpec,
 } from './reputationSchemas';
+
+export {
+  reviewerPageSchema,
+  reviewerQueryFields,
+  reviewerQuerySchema,
+  type ReviewerPagePayload,
+  type ReviewerQueryParams,
+} from './reviewerSchemas';
 
 // wires what the API sends and frontend can trust.
 // types are derived from the schemas, so they can't drift.
@@ -62,7 +72,7 @@ export const agentQueryFields = {
   /** Zero-based; the client's page cursor. */
   page: z.coerce.number().int().min(0).max(10_000).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
-  /** Only agents with at least one feedback row. */
+  /** Only agents with a `rep-1.0` score. */
   ratedOnly: z.stringbool().optional(),
   /** Comma-separated `chainId:tokenId` batch lookup for starred/pinned rows. */
   ids: z.string().max(4000).optional(),
@@ -95,13 +105,7 @@ export const feedbackPageSchema = z.object({
 });
 
 /** One entry per `/api/feedbacks` query parameter. */
-export const feedbackQueryFields = {
-  env: z.enum(['mainnet', 'testnet']).optional(),
-  chain: z.coerce.number().int().positive().optional(),
-  /** Zero-based; the client's page cursor. */
-  page: z.coerce.number().int().min(0).max(10_000).optional(),
-  pageSize: z.coerce.number().int().min(1).max(250).optional(),
-};
+export const feedbackQueryFields = pageQueryFields(250);
 
 export const feedbackQuerySchema = z.object(feedbackQueryFields);
 
@@ -115,7 +119,7 @@ const ownerEntrySchema = z.object({
 export const ownerDirectorySchema = z.object({
   items: z.array(ownerEntrySchema),
   total: z.number().int().min(0),
-  /** Agents read for the window, across every chain in scope. */
+  /** Agents counted in scope: the newest window or the whole directory. */
   scanned: z.number().int().min(0),
   hasMore: z.boolean(),
 });
@@ -129,6 +133,11 @@ export const ownerQueryFields = {
 };
 
 export const ownerQuerySchema = z.object(ownerQueryFields);
+
+/** One entry per `/api/owners/directory` query parameter. */
+export const ownerDirectoryQueryFields = pageQueryFields(100);
+
+export const ownerDirectoryQuerySchema = z.object(ownerDirectoryQueryFields);
 
 export const networkSchema = z.object({
   code: z.string(),
@@ -202,6 +211,8 @@ export type OwnerEntryRow = z.infer<typeof ownerEntrySchema>;
 export type OwnerDirectory = z.infer<typeof ownerDirectorySchema>;
 
 export type OwnerQuery = z.infer<typeof ownerQuerySchema>;
+
+export type OwnerDirectoryQuery = z.infer<typeof ownerDirectoryQuerySchema>;
 
 export type Network = z.infer<typeof networkSchema>;
 

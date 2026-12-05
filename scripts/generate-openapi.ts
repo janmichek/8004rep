@@ -12,10 +12,13 @@ import {
   fetchJsonQueryFields,
   networkSchema,
   networkStatsSchema,
+  ownerDirectoryQueryFields,
   ownerDirectorySchema,
   ownerQueryFields,
   probeResultSchema,
   reputationSpecSchema,
+  reviewerPageSchema,
+  reviewerQueryFields,
 } from '../shared/schemas';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -71,6 +74,20 @@ const document = {
         operationId: 'listOwners',
         parameters: queryParameters(ownerQueryFields),
         responses: { 200: ok('Owner directory', ownerDirectorySchema) },
+      },
+    },
+    '/api/reviewers': {
+      get: {
+        operationId: 'listReviewers',
+        parameters: queryParameters(reviewerQueryFields),
+        responses: { 200: ok('Reviewer directory', reviewerPageSchema) },
+      },
+    },
+    '/api/owners/directory': {
+      get: {
+        operationId: 'listOwnerDirectory',
+        parameters: queryParameters(ownerDirectoryQueryFields),
+        responses: { 200: ok('Owner directory across every indexed agent', ownerDirectorySchema) },
       },
     },
     '/api/agents/{chainId}/{tokenId}': {

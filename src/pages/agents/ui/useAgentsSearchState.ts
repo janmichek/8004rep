@@ -20,7 +20,7 @@ export function useAgentsSearchState() {
   const pageSize = pageSizeOf(search.pageSize);
   const q = (search.q ?? '').trim();
   const chainQuery = search.chain;
-  const sort: AgentSort | null = search.sort ?? null;
+  const sort: AgentSort | null = search.sort ?? 'score';
   const order: AgentOrder = search.order === 'asc' ? 'asc' : 'desc';
   const registeredSort = sort === 'registered' ? order : null;
   const scoreSort = sort === 'score' ? order : null;

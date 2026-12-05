@@ -25,7 +25,12 @@ async function send(
   const payload = new FormData();
   payload.append('file', new Blob([bytes], { type: 'video/webm' }), filename);
 
-  const response = await fetch(host.endpoint, { method: 'POST', body: payload });
+  const response = await fetch(host.endpoint, {
+    method: 'POST',
+    body: payload,
+    signal: AbortSignal.timeout(15_000),
+  });
+
   const answer = (await response.text()).trim();
 
   if (response.ok && answer.startsWith('https://')) return answer;

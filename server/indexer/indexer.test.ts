@@ -243,6 +243,7 @@ describe('chunker', () => {
     expect(rpcFailure({ status: 504, message: 'timeout' }).kind).toBe('transient');
     expect(rpcFailure({ code: -32_000, message: 'pruned history' }).kind).toBe('transient');
     expect(rpcFailure('query returned more than 10000 results').kind).toBe('range');
+    expect(rpcFailure('ranges over 100 blocks are not supported on free plan').kind).toBe('range');
     expect(rpcFailure('HTTP response body exceeded the size limit.').kind).toBe('range');
     expect(rpcFailure('rate limit exceeded').kind).toBe('transient');
     expect(rpcFailure('Request exceeds defined limit.').kind).toBe('transient');

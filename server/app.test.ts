@@ -9,6 +9,7 @@ import {
   networkStatsSchema,
   ownerDirectorySchema,
   reputationSpecSchema,
+  reviewerPageSchema,
   type AgentDetailResponse,
   type AgentPage,
   type AgentReputationResponse,
@@ -16,6 +17,7 @@ import {
   type Network,
   type NetworkStats,
   type OwnerDirectory,
+  type ReviewerPagePayload,
 } from '../shared/schemas';
 import { createApp } from './app';
 import { createTtlCache } from './cache';
@@ -23,6 +25,7 @@ import type { AgentStore } from './db/agentStore';
 import type { FeedbackStore } from './db/feedbackStore';
 import type { NetworkStore } from './db/networkStore';
 import type { OwnerStore } from './db/ownerStore';
+import type { ReviewerStore } from './db/reviewerStore';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -168,6 +171,22 @@ const owners: OwnerDirectory = ownerDirectorySchema.parse({
   hasMore: false,
 });
 
+const reviewers: ReviewerPagePayload = reviewerPageSchema.parse({
+  items: [
+    {
+      address: '0x2222222222222222222222222222222222222222',
+      reviews: 12,
+      agents: 3,
+      ratingAverage: 74.5,
+      chainIds: [8453],
+      flags: ['bulk'],
+    },
+  ],
+  total: 40,
+  reviews: 900,
+  hasMore: true,
+});
+
 function fakeAgentStore(overrides: Partial<AgentStore> = {}): AgentStore {
   return {
     async listAgents() {
@@ -209,6 +228,18 @@ function fakeOwnerStore(overrides: Partial<OwnerStore> = {}): OwnerStore {
     async listOwners() {
       return owners;
     },
+    async listOwnerDirectory() {
+      return owners;
+    },
+    ...overrides,
+  };
+}
+
+function fakeReviewerStore(overrides: Partial<ReviewerStore> = {}): ReviewerStore {
+  return {
+    async listReviewers() {
+      return reviewers;
+    },
     ...overrides,
   };
 }
@@ -219,6 +250,7 @@ function testApp(
     feedbackStore?: FeedbackStore;
     networkStore?: NetworkStore;
     ownerStore?: OwnerStore;
+    reviewerStore?: ReviewerStore;
   } = {}
 ) {
   return createApp({
@@ -226,6 +258,7 @@ function testApp(
     feedbackStore: stores.feedbackStore ?? fakeFeedbackStore(),
     networkStore: stores.networkStore ?? fakeNetworkStore(),
     ownerStore: stores.ownerStore ?? fakeOwnerStore(),
+    reviewerStore: stores.reviewerStore ?? fakeReviewerStore(),
   });
 }
 
@@ -380,6 +413,95 @@ describe('GET /api/owners', () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'Owners are unavailable' });
+  });
+});
+
+describe('GET /api/owners/directory', () => {
+  test('passes the page to the store and returns the directory', async () => {
+    const listOwnerDirectory = vi.fn<OwnerStore['listOwnerDirectory']>(async () => owners);
+    const app = testApp({ ownerStore: fakeOwnerStore({ listOwnerDirectory }) });
+
+    const response = await app.request(
+      '/api/owners/directory?env=mainnet&chain=8453&page=2&pageSize=50'
+    );
+
+    const body = ownerDirectorySchema.parse(await response.json());
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(body.total).toBe(1);
+    expect(listOwnerDirectory).toHaveBeenCalledWith({
+      env: 'mainnet',
+      chain: 8453,
+      page: 2,
+      pageSize: 50,
+    });
+  });
+
+  test('rejects an invalid page size before calling the store', async () => {
+    const listOwnerDirectory = vi.fn<OwnerStore['listOwnerDirectory']>(async () => owners);
+    const app = testApp({ ownerStore: fakeOwnerStore({ listOwnerDirectory }) });
+
+    expect((await app.request('/api/owners/directory?pageSize=500')).status).toBe(400);
+    expect(listOwnerDirectory).not.toHaveBeenCalled();
+  });
+
+  test('maps a store failure to 503', async () => {
+    const app = testApp({
+      ownerStore: fakeOwnerStore({
+        async listOwnerDirectory() {
+          throw new Error('db down');
+        },
+      }),
+    });
+
+    const response = await app.request('/api/owners/directory');
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'Owners are unavailable' });
+  });
+});
+
+describe('GET /api/reviewers', () => {
+  test('passes the query to the store and returns the directory', async () => {
+    const listReviewers = vi.fn<ReviewerStore['listReviewers']>(async () => reviewers);
+    const app = testApp({ reviewerStore: fakeReviewerStore({ listReviewers }) });
+
+    const response = await app.request('/api/reviewers?env=mainnet&chain=8453&page=1&pageSize=25');
+    const body = reviewerPageSchema.parse(await response.json());
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(body.total).toBe(40);
+    expect(listReviewers).toHaveBeenCalledWith({
+      env: 'mainnet',
+      chain: 8453,
+      page: 1,
+      pageSize: 25,
+    });
+  });
+
+  test('rejects an invalid page size before calling the store', async () => {
+    const listReviewers = vi.fn<ReviewerStore['listReviewers']>(async () => reviewers);
+    const app = testApp({ reviewerStore: fakeReviewerStore({ listReviewers }) });
+
+    expect((await app.request('/api/reviewers?pageSize=500')).status).toBe(400);
+    expect(listReviewers).not.toHaveBeenCalled();
+  });
+
+  test('maps a store failure to 503', async () => {
+    const app = testApp({
+      reviewerStore: fakeReviewerStore({
+        async listReviewers() {
+          throw new Error('db down');
+        },
+      }),
+    });
+
+    const response = await app.request('/api/reviewers');
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'Reviewers are unavailable' });
   });
 });
 

@@ -100,3 +100,69 @@ describe('ownerStore', () => {
     expect(directory).toEqual({ items: [], total: 0, scanned: 0, hasMore: false });
   });
 });
+
+describe('listOwnerDirectory', () => {
+  it('pages the whole directory by owner count', async () => {
+    const { db, calls } = fakeSql([RESULT]);
+
+    const directory = await createOwnerStore(db).listOwnerDirectory({
+      chain: 8453,
+      page: 1,
+      pageSize: 25,
+    });
+
+    expect(directory).toEqual({
+      items: [
+        {
+          owner: OWNER,
+          agents: 2,
+          chainIds: [8453, 1],
+          latest: { chainId: 8453, tokenId: '9' },
+        },
+        {
+          owner: OTHER,
+          agents: 1,
+          chainIds: [8453],
+          latest: { chainId: 8453, tokenId: '8' },
+        },
+      ],
+      total: 2,
+      scanned: 3,
+      hasMore: false,
+    });
+    expect(calls[0]?.query).toContain('ORDER BY agents DESC, owner ASC');
+    expect(calls[0]?.query).toContain('LIMIT $2 OFFSET $3');
+    expect(calls[0]?.params).toEqual([[8453], 25, 25]);
+  });
+
+  it('defaults to the first page of 25 owners', async () => {
+    const { db, calls } = fakeSql([{ total: 0, scanned: 0, items: [] }]);
+
+    await createOwnerStore(db).listOwnerDirectory({ env: 'mainnet' });
+
+    expect(calls[0]?.params).toEqual([expect.any(Array), 25, 0]);
+  });
+
+  it('flags a page with owners left behind', async () => {
+    const { db } = fakeSql([{ total: 60, scanned: 90, items: [] }]);
+
+    const directory = await createOwnerStore(db).listOwnerDirectory({
+      chain: 8453,
+      pageSize: 25,
+    });
+
+    expect(directory).toMatchObject({ total: 60, scanned: 90, hasMore: true });
+  });
+
+  it('returns an empty page when the chain is outside the environment', async () => {
+    const { db, calls } = fakeSql([]);
+
+    const directory = await createOwnerStore(db).listOwnerDirectory({
+      env: 'mainnet',
+      chain: 84_532,
+    });
+
+    expect(directory).toEqual({ items: [], total: 0, scanned: 0, hasMore: false });
+    expect(calls).toHaveLength(0);
+  });
+});

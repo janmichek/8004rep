@@ -64,14 +64,17 @@ The contract is [`shared/schemas.ts`](shared/schemas.ts). Change the Zod schema,
 | `GET /api/agents`                                | `q`, `chain`, `env`, `sort`, `order`, `page`, `pageSize`, `ratedOnly`, `ids`      |
 | `GET /api/feedbacks`                             | Newest feedback across a chain or environment: `env`, `chain`, `page`, `pageSize` |
 | `GET /api/owners`                                | Owner directory of the newest agents: `env`, `chain`, `window`                    |
+| `GET /api/owners/directory`                      | Paginated directory of every indexed owner: `env`, `chain`, `page`, `pageSize`    |
+| `GET /api/reviewers`                             | Reviewer directory with flags: `env`, `chain`, `page`, `pageSize`                 |
 | `GET /api/agents/{chainId}/{tokenId}`            | Indexed identity, metadata, feedback and tag scales                               |
 | `GET /api/agents/{chainId}/{tokenId}/reputation` | Published `rep-1.0` report + canonical `contentHash`                              |
 | `GET /api/networks`                              | Every chain plus cursor health                                                    |
 | `GET /api/networks/{chainId}/stats`              | Agents, rated agents, feedback and 30-day activity                                |
 | `GET /api/reputation/spec`                       | Versioned formula, parameters, kinds and steps                                    |
 
-`sort` is `registered`, `score`, `feedback` or `tokenId`; score sorting always puts unrated rows
-last. `ids` is a comma-separated `chainId:tokenId` batch for pinned rows.
+`sort` is `registered`, `score`, `feedback` or `tokenId`; without one the roster ranks by score,
+and unrated rows always come last. `ratedOnly` keeps only agents that have a `rep-1.0` score. `ids`
+is a comma-separated `chainId:tokenId` batch for pinned rows.
 
 ## Indexer
 

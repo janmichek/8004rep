@@ -7,7 +7,7 @@ import { FeedbackDetailPage } from '../pages/feedbacks';
 import { FeedbacksPage } from '../pages/feedbacks';
 import { NetworkPage } from '../pages/network';
 import { OwnerPage } from '../pages/owner';
-import { OwnersPage } from '../pages/owners';
+import { OwnersPage, ownersSearchSchema } from '../pages/owners';
 import { ReviewerPage } from '../pages/reviewer';
 import { ReviewersPage } from '../pages/reviewers';
 import { ScanAgentPage } from '../pages/scan';
@@ -39,7 +39,7 @@ const agentsSearchSchema = z.object({
 });
 
 const pageSearchSchema = z.object({
-  page: z.coerce.number().optional(),
+  page: z.coerce.number().int().min(0).max(10_000).optional(),
   sort: z.string().optional(),
   order: z.enum(['asc', 'desc']).optional(),
   tab: z.string().optional(),
@@ -98,7 +98,7 @@ const ownersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/owners/$slug',
   component: OwnersPage,
-  validateSearch: pageSearchSchema,
+  validateSearch: ownersSearchSchema,
   beforeLoad: ({ params }) => scopeGuard(params.slug, 'owners'),
 });
 

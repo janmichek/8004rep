@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/owners/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listOwnerDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agents/{chainId}/{tokenId}": {
         parameters: {
             query?: never;
@@ -291,6 +323,81 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Owner directory */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            owner: string;
+                            agents: number;
+                            chainIds: number[];
+                            latest: {
+                                chainId: number;
+                                tokenId: string;
+                            };
+                        }[];
+                        total: number;
+                        scanned: number;
+                        hasMore: boolean;
+                    };
+                };
+            };
+        };
+    };
+    listReviewers: {
+        parameters: {
+            query?: {
+                env?: "mainnet" | "testnet";
+                chain?: number;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reviewer directory */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            address: string;
+                            reviews: number;
+                            agents: number;
+                            ratingAverage: number | null;
+                            chainIds: number[];
+                            flags: ("rubber-stamp" | "single-agent" | "bulk" | "mass" | "harsh")[];
+                        }[];
+                        total: number;
+                        reviews: number;
+                        hasMore: boolean;
+                    };
+                };
+            };
+        };
+    };
+    listOwnerDirectory: {
+        parameters: {
+            query?: {
+                env?: "mainnet" | "testnet";
+                chain?: number;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Owner directory across every indexed agent */
             200: {
                 headers: {
                     [name: string]: unknown;

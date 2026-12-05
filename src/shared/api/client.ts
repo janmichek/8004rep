@@ -1,4 +1,3 @@
-import createClient from 'openapi-fetch';
 import { getAddress } from 'viem';
 import { z } from 'zod';
 import {
@@ -26,15 +25,12 @@ import {
 import type { OwnerEntry } from '../lib/explorer/data/directory';
 import type { IndexedAgent, IndexedAgentPage } from '../lib/explorer/data/indexed';
 import type { FeedbackEvent } from '../lib/explorer/data/types';
-import type { operations, paths } from './schema';
+import { client, requestFailed } from './http';
+import type { operations } from './schema';
 
-// Paths come from the generated OpenAPI types. Response bodies are still parsed
-// with the shared Zod schemas, so a payload that doesn't match the contract throws.
-// fetch is read at call time so Vitest's stubGlobal replaces it after import.
-const client = createClient<paths>({
-  baseUrl: '',
-  fetch: (input: Request) => globalThis.fetch(input),
-});
+export type { ReviewerDirectoryPage, ReviewerListQuery } from './reviewers';
+
+export { fetchReviewers } from './reviewers';
 
 /** The generated query type; it omits the `| undefined` that Zod's inference adds. */
 export type AgentListQuery = NonNullable<operations['listAgents']['parameters']['query']>;
@@ -42,6 +38,10 @@ export type AgentListQuery = NonNullable<operations['listAgents']['parameters'][
 export type FeedbackListQuery = NonNullable<operations['listFeedbacks']['parameters']['query']>;
 
 export type OwnerListQuery = NonNullable<operations['listOwners']['parameters']['query']>;
+
+export type OwnerDirectoryListQuery = NonNullable<
+  operations['listOwnerDirectory']['parameters']['query']
+>;
 
 export type FeedbackFeedPage = { items: FeedbackEvent[]; hasMore: boolean };
 
@@ -51,10 +51,6 @@ export type OwnerDirectoryPage = {
   scanned: number;
   hasMore: boolean;
 };
-
-function requestFailed(response: Response): Error {
-  return new Error(`Request failed: ${response.status}`);
-}
 
 /** The wire keeps `tokenId` a string; rows in the explorer compare it as a bigint. */
 function toIndexedAgent(agent: Agent): IndexedAgent {
@@ -151,19 +147,31 @@ export async function fetchFeedbacks(query: FeedbackListQuery = {}): Promise<Fee
   return { items: page.items.map(toFeedbackEvent), hasMore: page.hasMore };
 }
 
-export async function fetchOwners(query: OwnerListQuery = {}): Promise<OwnerDirectoryPage> {
-  const { data, response } = await client.GET('/api/owners', { params: { query } });
-
-  if (!response.ok) throw requestFailed(response);
-
-  const directory: OwnerDirectoryPayload = ownerDirectorySchema.parse(data);
-
+function toOwnerDirectoryPage(directory: OwnerDirectoryPayload): OwnerDirectoryPage {
   return {
     items: directory.items.map(toOwnerEntry),
     total: directory.total,
     scanned: directory.scanned,
     hasMore: directory.hasMore,
   };
+}
+
+export async function fetchOwners(query: OwnerListQuery = {}): Promise<OwnerDirectoryPage> {
+  const { data, response } = await client.GET('/api/owners', { params: { query } });
+
+  if (!response.ok) throw requestFailed(response);
+
+  return toOwnerDirectoryPage(ownerDirectorySchema.parse(data));
+}
+
+export async function fetchOwnerDirectory(
+  query: OwnerDirectoryListQuery = {}
+): Promise<OwnerDirectoryPage> {
+  const { data, response } = await client.GET('/api/owners/directory', { params: { query } });
+
+  if (!response.ok) throw requestFailed(response);
+
+  return toOwnerDirectoryPage(ownerDirectorySchema.parse(data));
 }
 
 export async function fetchNetworks(): Promise<Network[]> {

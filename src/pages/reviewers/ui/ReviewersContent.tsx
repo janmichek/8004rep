@@ -1,26 +1,33 @@
-import type { ReviewerProfile } from '../../../shared/lib/explorer';
+import type { ReviewerSummary } from '../../../shared/lib/explorer';
+import { Pagination } from '../../../shared/ui';
 import { ReviewersTable } from './ReviewersTable';
 
 type Props = {
-  rows: ReviewerProfile[];
+  rows: ReviewerSummary[];
   all: boolean;
+  page: number;
+  pageSize: number;
   hasMore: boolean;
+  total?: number | undefined;
   loading: boolean;
   sortState: (key: string) => 'asc' | 'desc' | null;
   onToggle: (key: string) => void;
-  onOpen: (reviewer: ReviewerProfile, event?: { target: EventTarget | null }) => void;
-  onLoadOlder: () => void;
+  onOpen: (reviewer: ReviewerSummary, event?: { target: EventTarget | null }) => void;
+  onPage: (page: number) => void;
 };
 
 export function ReviewersContent({
   rows,
   all,
+  page,
+  pageSize,
   hasMore,
+  total,
   loading,
   sortState,
   onToggle,
   onOpen,
-  onLoadOlder,
+  onPage,
 }: Props) {
   return (
     <>
@@ -36,15 +43,14 @@ export function ReviewersContent({
         />
       )}
 
-      <p className="muted note">
-        {hasMore ? (
-          <button type="button" disabled={loading} onClick={onLoadOlder}>
-            {loading ? 'Loading…' : 'Load older feedback'}
-          </button>
-        ) : (
-          <span>That is everything the source holds.</span>
-        )}
-      </p>
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        hasMore={hasMore}
+        total={total}
+        loading={loading}
+        onPage={onPage}
+      />
     </>
   );
 }

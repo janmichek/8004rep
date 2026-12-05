@@ -20,9 +20,9 @@ export function AgentsHero({ chainCount, initialQuery, onSearch }: Props) {
   return (
     <header className="agents-hero">
       <BrandMark size={40} decorative />
-      <h1>Explore 8004 agents</h1>
+      <h1>Explore 8004 reputations</h1>
       <p className="agents-hero-sub">
-        Identity, reputation and validation for trustless agents
+        Evaluate reputation, browse feedbacks and investigate for trustless agents
         {chainCount > 0 ? ` across ${chainCount} chains` : ''}.
       </p>
       <form className="agents-hero-search" role="search" onSubmit={submit}>

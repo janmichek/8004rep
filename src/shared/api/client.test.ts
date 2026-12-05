@@ -8,8 +8,10 @@ import {
   fetchFeedbacks,
   fetchNetworks,
   fetchNetworkStats,
+  fetchOwnerDirectory,
   fetchOwners,
   fetchReputationSpec,
+  fetchReviewers,
 } from './client';
 
 afterEach(() => {
@@ -367,4 +369,113 @@ test('fetchOwners throws when the response is not ok', async () => {
   );
 
   await expect(fetchOwners()).rejects.toThrow('Request failed: 502');
+});
+
+test('fetchOwnerDirectory forwards the page and maps token ids to bigints', async () => {
+  const directory = {
+    items: [
+      {
+        owner: '0x1111111111111111111111111111111111111111',
+        agents: 2,
+        chainIds: [8453, 1],
+        latest: { chainId: 8453, tokenId: '9' },
+      },
+    ],
+    total: 40,
+    scanned: 90,
+    hasMore: true,
+  };
+
+  const fetchMock = vi.fn(async (request: Request) => {
+    const url = new URL(request.url);
+
+    expect(url.pathname).toBe('/api/owners/directory');
+    expect(url.searchParams.get('env')).toBe('mainnet');
+    expect(url.searchParams.get('chain')).toBe('8453');
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('pageSize')).toBe('25');
+
+    return Response.json(directory);
+  });
+
+  vi.stubGlobal('fetch', fetchMock);
+
+  const result = await fetchOwnerDirectory({
+    env: 'mainnet',
+    chain: 8453,
+    page: 1,
+    pageSize: 25,
+  });
+
+  expect(result.items[0]).toMatchObject({
+    owner: directory.items[0]?.owner,
+    agents: 2,
+    chainIds: [8453, 1],
+    latest: { chainId: 8453, tokenId: 9n },
+  });
+  expect(result).toMatchObject({ total: 40, scanned: 90, hasMore: true });
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+test('fetchOwnerDirectory throws when the response is not ok', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 502 }))
+  );
+
+  await expect(fetchOwnerDirectory()).rejects.toThrow('Request failed: 502');
+});
+
+test('fetchReviewers forwards the page and maps the directory', async () => {
+  const directory = {
+    items: [
+      {
+        address: '0x2222222222222222222222222222222222222222',
+        reviews: 12,
+        agents: 3,
+        ratingAverage: 74.5,
+        chainIds: [8453, 1],
+        flags: ['bulk', 'mass'],
+      },
+    ],
+    total: 40,
+    reviews: 900,
+    hasMore: true,
+  };
+
+  const fetchMock = vi.fn(async (request: Request) => {
+    const url = new URL(request.url);
+
+    expect(url.pathname).toBe('/api/reviewers');
+    expect(url.searchParams.get('env')).toBe('mainnet');
+    expect(url.searchParams.get('chain')).toBe('8453');
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('pageSize')).toBe('25');
+
+    return Response.json(directory);
+  });
+
+  vi.stubGlobal('fetch', fetchMock);
+
+  const result = await fetchReviewers({ env: 'mainnet', chain: 8453, page: 1, pageSize: 25 });
+
+  expect(result.items[0]).toEqual({
+    address: directory.items[0]?.address,
+    rows: 12,
+    agents: 3,
+    ratingAverage: 74.5,
+    labels: ['bulk', 'mass'],
+    chainIds: [8453, 1],
+  });
+  expect(result).toMatchObject({ total: 40, reviews: 900, hasMore: true });
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+test('fetchReviewers throws when the response is not ok', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 503 }))
+  );
+
+  await expect(fetchReviewers()).rejects.toThrow('Request failed: 503');
 });
