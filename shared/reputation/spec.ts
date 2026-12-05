@@ -97,5 +97,5 @@ export const REP_SPEC = {
     rule: KIND_INFO[kind].rule,
   })),
   steps: REPORT_STEPS.map((step) => ({ ...step })),
-  specUrl: 'https://github.com/janmichek/8004rep/blob/main/docs/reputation-spec-v1.md',
+  specUrl: 'https://github.com/janmichek/repuscan/blob/main/docs/reputation-spec-v1.md',
 } as const;

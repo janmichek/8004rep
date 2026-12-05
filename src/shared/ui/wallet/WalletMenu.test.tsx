@@ -9,7 +9,7 @@ import { WalletMenu } from './WalletMenu';
 beforeEach(() => {
   removeWallet();
   disconnectWallet();
-  localStorage.removeItem('8004rep:wallet-off');
+  localStorage.removeItem('repuscan:wallet-off');
 });
 
 describe('WalletMenu', () => {

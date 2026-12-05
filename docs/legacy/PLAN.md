@@ -1,10 +1,10 @@
-# 8004rep — simple 8004scan-inspired ERC-8004 explorer
+# repuscan — simple 8004scan-inspired ERC-8004 explorer
 
 ## Context
 
 `/Users/yeahboi/DEV/8004-web3-agent-chat` ("8004-chat") is heavy: Hono API, LangChain agents, MCP server, Web3Auth, wallets, private keys, IPFS pinning. It only _links out_ to 8004scan to look at agents.
 
-`8004rep` is the opposite: a **read-only, backend-less static SPA** that browses ERC-8004 agents the way 8004scan does. No wallet, no keys, no server, no LLM. Open it, pick a chain, see agents, open one, see its identity, services and reputation.
+`repuscan` is the opposite: a **read-only, backend-less static SPA** that browses ERC-8004 agents the way 8004scan does. No wallet, no keys, no server, no LLM. Open it, pick a chain, see agents, open one, see its identity, services and reputation.
 
 Repo today is an empty scaffold (`index.js` with one `console.log`, stub `package.json`, no commits).
 

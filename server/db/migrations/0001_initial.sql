@@ -1,4 +1,4 @@
--- 8004rep independent ERC-8004 indexer schema.
+-- repuscan independent ERC-8004 indexer schema.
 -- Every row is keyed by chain because token ids repeat between networks.
 
 CREATE TABLE IF NOT EXISTS schema_migrations (

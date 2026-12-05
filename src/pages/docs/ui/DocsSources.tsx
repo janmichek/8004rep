@@ -6,7 +6,8 @@ export function DocsSources() {
       <DocsSectionHead id="sources" title="Sources" />
       <ul className="docs-sources">
         <li>
-          ERC-8004 identity and reputation events, indexed on-chain into 8004rep’s PostgreSQL index.
+          ERC-8004 identity and reputation events, indexed on-chain into repuscan’s PostgreSQL
+          index.
         </li>
         <li>
           Registration files resolved by the indexer through an SSRF-guarded fetcher; the browser

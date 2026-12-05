@@ -20,7 +20,7 @@ export function ScanAgentDetail({ agent, id, network, scanUrl }: Props) {
       {agent.description ? <p className="description">{agent.description}</p> : null}
 
       <p className="notice">
-        {network?.name ?? `Chain ${agent.chainId}`} is not configured for on-chain reads in 8004rep
+        {network?.name ?? `Chain ${agent.chainId}`} is not configured for on-chain reads in repuscan
         yet, so this record comes from 8004scan&apos;s index.
       </p>
 

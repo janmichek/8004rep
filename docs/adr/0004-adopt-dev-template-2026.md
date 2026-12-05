@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-8004rep started as a Vue + Vite explorer. The project needed the strict Feature-Sliced React toolchain from `dev-template-2026` (Hono API contract, Steiger, oxlint/oxfmt, coverage floors, Playwright, commitlint).
+repuscan started as a Vue + Vite explorer. The project needed the strict Feature-Sliced React toolchain from `dev-template-2026` (Hono API contract, Steiger, oxlint/oxfmt, coverage floors, Playwright, commitlint).
 
 ## Decision
 

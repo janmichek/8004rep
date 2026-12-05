@@ -12,7 +12,7 @@ function parseTokenId(value: string): bigint | undefined {
   return /^\d+$/.test(value) ? BigInt(value) : undefined;
 }
 
-// Agents on networks 8004rep has no chain config for: 8004scan's index is the record.
+// Agents on networks repuscan has no chain config for: 8004scan's index is the record.
 export function ScanAgentPage() {
   const { chainId: chainIdParam, id } = useParams({ from: '/scan/$chainId/$id' });
   const chainId = parseChainId(chainIdParam);

@@ -12,8 +12,8 @@ export type Star = {
 };
 
 const KINDS: readonly StarKind[] = ['agent', 'owner', 'reviewer'];
-const KEY = '8004rep:stars';
-const LEGACY_KEY = '8004rep:bookmarks';
+const KEY = 'repuscan:stars';
+const LEGACY_KEY = 'repuscan:bookmarks';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

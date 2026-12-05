@@ -219,7 +219,7 @@ test('counts indexed chains even when their cursor is older than the fresh windo
 });
 
 test('shows an empty directory when a chain has no registered agents', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('8004rep:env', 'testnet'));
+  await page.addInitScript(() => localStorage.setItem('repuscan:env', 'testnet'));
   await page.route(/publicnode\.com|thegraph\.com|tenderly\.co/, (route) => route.abort());
   await page.route(/\/api\/networks$/, (route) =>
     route.fulfill({ json: [...networks, sepoliaNetwork] })

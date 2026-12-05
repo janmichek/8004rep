@@ -24,7 +24,7 @@ Conventional Commits only; `.githooks/commit-msg` runs commitlint. Pre-commit ru
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `janmichek/8004rep`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `janmichek/repuscan`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

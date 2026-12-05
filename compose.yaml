@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: 8004rep-postgres
+    container_name: repuscan-postgres
     environment:
       POSTGRES_USER: rep
       POSTGRES_PASSWORD: rep
@@ -15,13 +15,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: 8004rep
-    container_name: 8004rep
+    image: repuscan
+    container_name: repuscan
     init: true
     ports:
       - '3001:3001'
@@ -38,8 +39,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: 8004rep
-    container_name: 8004rep-indexer
+    image: repuscan
+    container_name: repuscan-indexer
     init: true
     command: ['bun', 'server/indexer/run.ts']
     env_file:
@@ -62,8 +63,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: 8004rep
-    container_name: 8004rep-indexer-backfill
+    image: repuscan
+    container_name: repuscan-indexer-backfill
     init: true
     command: ['bun', 'server/indexer/run.ts']
     env_file:

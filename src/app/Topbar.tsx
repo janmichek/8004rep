@@ -28,10 +28,15 @@ export function Topbar({
 }: Props) {
   return (
     <header className="topbar">
-      <Link className="brand" to="/agents/$slug" params={{ slug: activeSlug }} aria-label="8004rep">
+      <Link
+        className="brand"
+        to="/agents/$slug"
+        params={{ slug: activeSlug }}
+        aria-label="repuscan"
+      >
         <BrandMark size={28} decorative />
         <span className="brand-word" aria-hidden="true">
-          8004<span>rep</span>
+          repu<span>scan</span>
         </span>
       </Link>
       <nav className="nav">

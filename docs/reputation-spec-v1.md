@@ -1,6 +1,6 @@
 # rep-1.0 — published ERC-8004 reputation specification
 
-`rep-1.0` is the reputation formula 8004rep runs in the browser and in its indexer. The same
+`rep-1.0` is the reputation formula repuscan runs in the browser and in its indexer. The same
 implementation lives in [`shared/reputation/`](../shared/reputation/) and is published at
 `GET /api/reputation/spec`. This document is the human-readable contract; the code is the
 executable one.

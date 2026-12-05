@@ -9,11 +9,11 @@ export function DocsApi() {
         intro="The score is not a private ranking. The formula, parameters and every input are published, and the same report the page renders is available as JSON."
       />
       <pre>
-        <code>{`curl https://8004rep.example/api/reputation/spec
-curl https://8004rep.example/api/agents/8453/1
-curl https://8004rep.example/api/agents/8453/1/reputation
-curl 'https://8004rep.example/api/feedbacks?env=mainnet&pageSize=100'
-curl 'https://8004rep.example/api/owners?chain=8453&window=300'`}</code>
+        <code>{`curl https://repuscan.example/api/reputation/spec
+curl https://repuscan.example/api/agents/8453/1
+curl https://repuscan.example/api/agents/8453/1/reputation
+curl 'https://repuscan.example/api/feedbacks?env=mainnet&pageSize=100'
+curl 'https://repuscan.example/api/owners?chain=8453&window=300'`}</code>
       </pre>
       <p>
         <code>GET /api/agents</code>, <code>GET /api/feedbacks</code> and{' '}
@@ -38,7 +38,7 @@ curl 'https://8004rep.example/api/owners?chain=8453&window=300'`}</code>
       <p>
         The full written contract is{' '}
         <a
-          href="https://github.com/janmichek/8004rep/blob/main/docs/reputation-spec-v1.md"
+          href="https://github.com/janmichek/repuscan/blob/main/docs/reputation-spec-v1.md"
           target="_blank"
           rel="noopener noreferrer"
         >

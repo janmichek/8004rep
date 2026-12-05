@@ -7,7 +7,7 @@ Accepted, supersedes [ADR 0005](./0005-agent-list-proxy.md).
 ## Context
 
 ADR 0005 proxied `GET /api/agents` to 8004scan. That made a third-party ranking the source of the
-agent directory, the network totals and the starred rows, and it meant 8004rep’s own `rep-1.0`
+agent directory, the network totals and the starred rows, and it meant repuscan’s own `rep-1.0`
 formula was only visible on single-agent pages. The proxy also inherited 8004scan’s rate limit,
 sort fields and score semantics, none of which are part of the ERC-8004 registries.
 

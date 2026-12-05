@@ -1,4 +1,4 @@
-# 8004rep — feedback display
+# repuscan — feedback display
 
 ## Context
 

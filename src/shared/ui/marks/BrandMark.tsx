@@ -7,7 +7,7 @@ type Props = {
 };
 
 /**
- * The 8004rep seal: a lowercase r drawn as a reputation signal inside a dark
+ * The repuscan seal: a lowercase r drawn as a reputation signal inside a dark
  * tile, with a cyan-to-blue ring. One mark reused in the header and the hero.
  */
 export function BrandMark({ size = 28, decorative }: Props) {
@@ -22,7 +22,7 @@ export function BrandMark({ size = 28, decorative }: Props) {
       height={size}
       viewBox="0 0 32 32"
       role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : '8004rep'}
+      aria-label={decorative ? undefined : 'repuscan'}
       aria-hidden={decorative ? true : undefined}
     >
       <defs>

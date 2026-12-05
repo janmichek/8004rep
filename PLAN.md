@@ -14,7 +14,7 @@
 
 ## Architecture Overview
 
-Today, `8004rep` computes `rep-1.0` only client-side on single-agent pages while `GET /api/agents` proxies 8004scan (`server/scanAgents.ts`), network totals query 8004scan (`src/shared/lib/explorer/data/scan.ts`), and starred/pinned rows pass 8004scan's `total_score` through. This plan eliminates 8004scan from every primary data and ranking path by introducing a PostgreSQL-backed on-chain event indexer, promoting `rep-1.0` into a shared published specification, materializing scores in PostgreSQL, and keeping 8004scan strictly for side-by-side comparison.
+Today, `repuscan` computes `rep-1.0` only client-side on single-agent pages while `GET /api/agents` proxies 8004scan (`server/scanAgents.ts`), network totals query 8004scan (`src/shared/lib/explorer/data/scan.ts`), and starred/pinned rows pass 8004scan's `total_score` through. This plan eliminates 8004scan from every primary data and ranking path by introducing a PostgreSQL-backed on-chain event indexer, promoting `rep-1.0` into a shared published specification, materializing scores in PostgreSQL, and keeping 8004scan strictly for side-by-side comparison.
 
 ```mermaid
 flowchart LR

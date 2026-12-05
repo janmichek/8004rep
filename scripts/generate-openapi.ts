@@ -50,7 +50,7 @@ function path(name: string) {
 
 const document = {
   openapi: '3.1.0',
-  info: { title: '8004rep', version: '0.1.0' },
+  info: { title: 'repuscan', version: '0.1.0' },
   paths: {
     '/api/agents': {
       get: {

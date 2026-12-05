@@ -13,7 +13,7 @@ afterEach(async () => {
 });
 
 async function tempMigrations(files: Record<string, string>): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), '8004rep-migrations-'));
+  const dir = await mkdtemp(join(tmpdir(), 'repuscan-migrations-'));
   tempDirs.push(dir);
   await Promise.all(
     Object.entries(files).map(([name, sql]) => writeFile(join(dir, name), sql, 'utf8'))

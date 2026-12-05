@@ -1,4 +1,4 @@
-# 8004rep — reputation research: beating 8004scan at explaining feedback
+# repuscan — reputation research: beating 8004scan at explaining feedback
 
 Date: 2026-10-18. Goal: help a user decide **"can I trust this agent's feedback?"**, spot bad players, and make every number re-derivable by hand.
 

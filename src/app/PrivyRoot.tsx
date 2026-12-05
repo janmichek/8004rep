@@ -6,7 +6,7 @@ const privyConfig = {
   appearance: {
     theme: 'dark',
     accentColor: '#22d3ee',
-    landingHeader: 'Connect to 8004rep',
+    landingHeader: 'Connect to repuscan',
     loginMessage: 'Use your wallet to tie stars, agents and reviews to one address.',
     showWalletLoginFirst: true,
   },

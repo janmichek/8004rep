@@ -1,6 +1,6 @@
 export type NetworkEnv = 'mainnet' | 'testnet';
 
-const KEY = '8004rep:env';
+const KEY = 'repuscan:env';
 
 function stored(): NetworkEnv {
   try {

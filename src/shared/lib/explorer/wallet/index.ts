@@ -22,7 +22,7 @@ declare global {
   }
 }
 
-const OFF_KEY = '8004rep:wallet-off';
+const OFF_KEY = 'repuscan:wallet-off';
 const accountsSchema = z.array(z.string());
 const chainSchema = z.string().regex(/^0x[0-9a-f]+$/i);
 

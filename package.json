@@ -1,5 +1,5 @@
 {
-  "name": "8004rep",
+  "name": "repuscan",
   "version": "0.1.0",
   "private": true,
   "description": "Read-only ERC-8004 agent reputation explorer.",

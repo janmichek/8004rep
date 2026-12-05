@@ -1,4 +1,4 @@
-# 8004rep
+# repuscan
 
 Read-only ERC-8004 agent reputation explorer with an owned on-chain index and a published
 `rep-1.0` score. 8004scan is kept only for side-by-side comparison.
