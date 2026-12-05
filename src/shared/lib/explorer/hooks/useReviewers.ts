@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { fetchReviewers, type ReviewerListQuery } from '../../../api';
-import { errorMessage } from '../format';
 import { reviewerDirectory } from '../data/directory';
 import type { ReviewerSummary } from '../data/reviewerProfile';
 import { scopeIsFresh, useFeedRows } from './useFeedRows';

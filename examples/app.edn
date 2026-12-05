@@ -1517,9 +1517,6 @@
   {:from :shared.ui.explorer.reputation.ReviewerRowView,
    :to :shared.ui.explorer.reputation.ReviewerWalletCell,
    :kind :dependency}
-  {:from :shared.lib.explorer.hooks.useReviewers,
-   :to :shared.lib.explorer.format,
-   :kind :dependency}
   {:from :shared.ui.explorer.TileMeterView,
    :to :shared.ui.explorer.TileSeverity,
    :kind :dependency}
@@ -3454,9 +3451,7 @@
    :name "Client",
    :file "src/shared/api/client.ts",
    :ops
-   [{:name "client", :text "client"}
-    {:name "requestFailed", :text "requestFailed"}
-    {:name "fetchReviewers", :text "fetchReviewers"}
+   [{:name "fetchReviewers", :text "fetchReviewers"}
     {:name "fetchAgents", :text "fetchAgents"}
     {:name "fetchFeedbacks", :text "fetchFeedbacks"}
     {:name "fetchOwners", :text "fetchOwners"}
