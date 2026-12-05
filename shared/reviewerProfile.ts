@@ -76,7 +76,7 @@ function agentShareOf(
     cell.kind === 'rating' && cell.r !== null ? [cell.r * 100] : []
   );
 
-  ratingValues.push(...agentRatings);
+  for (const rating of agentRatings) ratingValues.push(rating);
 
   const first = group[0];
 

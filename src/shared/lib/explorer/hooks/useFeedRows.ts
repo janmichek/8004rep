@@ -38,14 +38,14 @@ export function scopeIsFresh(scope: Scope, networks: Network[] | undefined): boo
 export function useFeedRows(
   scope: Scope,
   window: { minRows: number; maxSteps?: number },
-  { useIndex = true }: { useIndex?: boolean } = {}
+  { useIndex = true, enabled = true }: { useIndex?: boolean; enabled?: boolean } = {}
 ) {
   const status = useNetworksStatus();
   const scopeFresh = scopeIsFresh(scope, status.data);
   const fresh = useIndex && scopeFresh;
   const indexed = useQuery({
     queryKey: ['feedbacks', 'indexed', scope.key],
-    enabled: status.isFetched && fresh,
+    enabled: enabled && status.isFetched && fresh,
     queryFn: async () => {
       try {
         return await fetchFeedbacks(feedbackQuery(scope));
@@ -55,7 +55,7 @@ export function useFeedRows(
     },
   });
   const liveEnabled =
-    status.isFetched && (useIndex ? !indexed.isFetching && indexed.data == null : !scopeFresh);
+    enabled && status.isFetched && (useIndex ? !indexed.isFetching && indexed.data == null : true);
   const chainLoad = useChainLoad<FeedWindow>(
     scope,
     async (chain, previous) => {

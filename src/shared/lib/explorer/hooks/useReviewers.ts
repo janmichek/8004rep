@@ -46,11 +46,16 @@ function pageOf(reviewers: ReviewerSummary[], page: number, pageSize: number): R
 }
 
 /** Derives reviewers from the live feed when the owned index cannot serve them. */
-function useLiveDirectory(scope: Scope, page: number, pageSize: number): ReviewerDirectory {
-  const live = useFeedRows(scope, { minRows: 250, maxSteps: 12 }, { useIndex: false });
+function useLiveDirectory(
+  scope: Scope,
+  page: number,
+  pageSize: number,
+  enabled: boolean
+): ReviewerDirectory {
+  const live = useFeedRows(scope, { minRows: 250, maxSteps: 12 }, { useIndex: false, enabled });
   const derived = useMemo(() => reviewerDirectory(live.rows), [live.rows]);
   const start = page * pageSize;
-  const needMore = live.loaded && !live.loading && start >= derived.length;
+  const needMore = enabled && live.loaded && !live.loading && start >= derived.length;
   const { hasMore, load } = live;
 
   useEffect(() => {
@@ -82,23 +87,48 @@ export function useReviewers(scope: Scope, page: number, pageSize = 25): Reviewe
   const query = useQuery({
     queryKey: ['reviewers', 'indexed', scope.key, page, pageSize],
     enabled: status.isFetched && indexed,
-    queryFn: () => fetchReviewers(reviewerQuery(scope, page, pageSize)),
-  });
-  const live = useLiveDirectory(scope, page, pageSize);
-
-  if (!indexed) return live;
-
-  return {
-    items: query.data?.items ?? [],
-    total: query.data?.total,
-    reviews: query.data?.reviews ?? 0,
-    hasMore: query.data?.hasMore ?? false,
-    loaded: query.isSuccess,
-    loading: query.isFetching,
-    error: query.error ? errorMessage(query.error) : undefined,
-    failed: [],
-    load: async () => {
-      await query.refetch();
+    queryFn: async () => {
+      try {
+        return await fetchReviewers(reviewerQuery(scope, page, pageSize));
+      } catch {
+        return null;
+      }
     },
-  };
+  });
+  const needLive = !indexed || (!query.isFetching && query.data == null);
+  const live = useLiveDirectory(scope, page, pageSize, needLive);
+
+  if (query.data) {
+    return {
+      items: query.data.items,
+      total: query.data.total,
+      reviews: query.data.reviews,
+      hasMore: query.data.hasMore,
+      loaded: true,
+      loading: query.isFetching,
+      error: undefined,
+      failed: [],
+      load: async () => {
+        await query.refetch();
+      },
+    };
+  }
+
+  if (indexed && (query.isFetching || !status.isFetched)) {
+    return {
+      items: [],
+      total: undefined,
+      reviews: 0,
+      hasMore: false,
+      loaded: false,
+      loading: true,
+      error: undefined,
+      failed: [],
+      load: async () => {
+        await query.refetch();
+      },
+    };
+  }
+
+  return live;
 }
