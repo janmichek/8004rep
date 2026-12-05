@@ -1,5 +1,6 @@
 import type { OwnerEntry } from '../../../shared/lib/explorer';
 import { TableSkeleton } from '../../../shared/ui';
+import { OwnersPager } from './OwnersPager';
 import { OwnersTable } from './OwnersTable';
 
 type Props = {
@@ -9,8 +10,21 @@ type Props = {
   headers: string[];
   slug: string;
   showNetworks: boolean;
+  indexed: boolean;
+  page: number;
+  pageSize: number;
+  total: number | undefined;
+  hasMore: boolean;
   onRetry: () => void;
 };
+
+function emptyMessage(indexed: boolean, page: number): string {
+  if (!indexed) return 'No owners found in the newest agents.';
+
+  if (page > 0) return 'No owners on this page.';
+
+  return 'No owners found in the indexed agents.';
+}
 
 export function OwnersResults({
   owners,
@@ -19,6 +33,11 @@ export function OwnersResults({
   headers,
   slug,
   showNetworks,
+  indexed,
+  page,
+  pageSize,
+  total,
+  hasMore,
   onRetry,
 }: Props) {
   if (error) {
@@ -42,9 +61,31 @@ export function OwnersResults({
     );
   }
 
+  const pager =
+    indexed && total !== undefined ? (
+      <OwnersPager
+        slug={slug}
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        hasMore={hasMore}
+        loading={loading}
+      />
+    ) : null;
+
   if (owners.length === 0) {
-    return <p className="state muted">No owners found in the newest agents.</p>;
+    return (
+      <div className="table-zone">
+        <p className="state muted">{emptyMessage(indexed, page)}</p>
+        {pager}
+      </div>
+    );
   }
 
-  return <OwnersTable owners={owners} slug={slug} showNetworks={showNetworks} />;
+  return (
+    <div className="table-zone">
+      <OwnersTable owners={owners} slug={slug} showNetworks={showNetworks} />
+      {pager}
+    </div>
+  );
 }

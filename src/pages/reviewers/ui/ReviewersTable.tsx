@@ -1,13 +1,13 @@
-import type { ReviewerProfile } from '../../../shared/lib/explorer';
+import type { ReviewerSummary } from '../../../shared/lib/explorer';
 import { SortHeader } from '../../../shared/ui';
 import { ReviewerRow } from './ReviewerRow';
 
 type Props = {
-  rows: ReviewerProfile[];
+  rows: ReviewerSummary[];
   all: boolean;
   sortState: (key: string) => 'asc' | 'desc' | null;
   onToggle: (key: string) => void;
-  onOpen: (reviewer: ReviewerProfile, event?: { target: EventTarget | null }) => void;
+  onOpen: (reviewer: ReviewerSummary, event?: { target: EventTarget | null }) => void;
 };
 
 export function ReviewersTable({ rows, all, sortState, onToggle, onOpen }: Props) {

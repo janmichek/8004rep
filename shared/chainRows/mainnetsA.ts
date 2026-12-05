@@ -54,7 +54,7 @@ export const MAINNET_ROWS_A = [
     'https://basescan.org',
     'https://mainnet.base.org',
     41_663_783n,
-    10_000n,
+    1_000n,
     10,
   ],
   [

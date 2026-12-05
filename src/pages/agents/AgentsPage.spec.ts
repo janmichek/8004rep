@@ -105,7 +105,7 @@ const detail = {
   feedback: [],
 };
 
-test('sorts the table by score and feedback through the URL', async ({ page }) => {
+test('ranks by score and sorts the table through the URL', async ({ page }) => {
   const requested: URL[] = [];
 
   await page.route(/\/api\/networks$/, (route) => route.fulfill({ json: networks }));
@@ -119,15 +119,24 @@ test('sorts the table by score and feedback through the URL', async ({ page }) =
   await expect(page.locator('.agents-table tbody tr.row-link')).toHaveCount(2);
   await expect(page.locator('.agents-table')).toContainText('Unrated');
   await expect(page.locator('.agents-table')).toContainText('91.2');
-
-  await page.getByRole('button', { name: /Score/ }).click();
-  await expect(page).toHaveURL(/sort=score/);
   await expect(page.locator('th[aria-sort="descending"]')).toContainText('Score');
   await expect
     .poll(() =>
       requested.some(
         (url) =>
           url.searchParams.get('sort') === 'score' && url.searchParams.get('order') === 'desc'
+      )
+    )
+    .toBe(true);
+
+  await page.getByRole('button', { name: /Score/ }).click();
+  await expect(page).toHaveURL(/sort=score/);
+  await expect(page).toHaveURL(/order=asc/);
+  await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Score');
+  await expect
+    .poll(() =>
+      requested.some(
+        (url) => url.searchParams.get('sort') === 'score' && url.searchParams.get('order') === 'asc'
       )
     )
     .toBe(true);

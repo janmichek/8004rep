@@ -22,7 +22,6 @@ const SAVE_METADATA = `UPDATE agents
       supported_trust = $9,
       services_json = $10::jsonb,
       version = $11,
-      raw_metadata = $12::jsonb,
       metadata_fetched_at = NOW(),
       metadata_retry_after = NULL,
       metadata_error = NULL,
@@ -65,7 +64,6 @@ export function createMetadataStore(db: Sql): MetadataStore {
         parsed.supportedTrust,
         JSON.stringify(parsed.services),
         parsed.version ?? null,
-        JSON.stringify(parsed.raw),
       ]);
     },
 

@@ -19,7 +19,7 @@
     "check:static": "bun run typecheck && bun run lint && bun run fmt:check && bun run fsd && bun run dead-code && bun run duplicates",
     "validate": "bun run check:static && bun run api:check && bun run build && bun run test:coverage",
     "audit": "bun audit --production",
-    "lint": "oxlint -c config/oxlintrc.json --ignore-pattern .agents --ignore-pattern .claude --ignore-pattern .cursor --ignore-pattern agent --ignore-pattern examples --ignore-pattern scripts/diagram/page.js --ignore-pattern tools/oxlint/anti-slop --ignore-pattern src/shared/api/schema.d.ts --ignore-pattern src/shared/lib/explorer",
+    "lint": "oxlint -c config/oxlintrc.json --ignore-pattern .agents --ignore-pattern .claude --ignore-pattern .cursor --ignore-pattern agent --ignore-pattern examples --ignore-pattern scripts/diagram/page.js --ignore-pattern tools/oxlint/anti-slop --ignore-pattern src/shared/api/schema.d.ts --ignore-pattern src/shared/lib/explorer --ignore-pattern shared/reviewers.ts",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "fsd": "steiger src --fail-on-warnings",

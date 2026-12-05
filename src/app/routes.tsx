@@ -7,7 +7,7 @@ import { FeedbackDetailPage } from '../pages/feedbacks';
 import { FeedbacksPage } from '../pages/feedbacks';
 import { NetworkPage } from '../pages/network';
 import { OwnerPage } from '../pages/owner';
-import { OwnersPage } from '../pages/owners';
+import { OwnersPage, ownersSearchSchema } from '../pages/owners';
 import { ReviewerPage } from '../pages/reviewer';
 import { ReviewersPage } from '../pages/reviewers';
 import { ScanAgentPage } from '../pages/scan';
@@ -98,7 +98,7 @@ const ownersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/owners/$slug',
   component: OwnersPage,
-  validateSearch: pageSearchSchema,
+  validateSearch: ownersSearchSchema,
   beforeLoad: ({ params }) => scopeGuard(params.slug, 'owners'),
 });
 

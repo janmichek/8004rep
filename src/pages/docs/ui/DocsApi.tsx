@@ -13,14 +13,16 @@ export function DocsApi() {
 curl https://repuscan.example/api/agents/8453/1
 curl https://repuscan.example/api/agents/8453/1/reputation
 curl 'https://repuscan.example/api/feedbacks?env=mainnet&pageSize=100'
-curl 'https://repuscan.example/api/owners?chain=8453&window=300'`}</code>
+curl 'https://repuscan.example/api/owners?chain=8453&window=300'
+curl 'https://repuscan.example/api/owners/directory?chain=8453&page=1&pageSize=50'`}</code>
       </pre>
       <p>
-        <code>GET /api/agents</code>, <code>GET /api/feedbacks</code> and{' '}
-        <code>GET /api/owners</code> back the list pages from the same index, so a list is one
-        request instead of a scan of every network. Each accepts <code>env</code> and{' '}
-        <code>chain</code>; feedback pages add <code>page</code>/<code>pageSize</code> and the owner
-        directory reads the newest <code>window</code> agents per chain.
+        <code>GET /api/agents</code>, <code>GET /api/feedbacks</code>, <code>GET /api/owners</code>{' '}
+        and <code>GET /api/owners/directory</code> back the list pages from the same index, so a
+        list is one request instead of a scan of every network. Each accepts <code>env</code> and{' '}
+        <code>chain</code>; feedback and full-directory pages add <code>page</code>/
+        <code>pageSize</code>, while the owner window reads the newest <code>window</code> agents
+        per chain.
       </p>
       <p>
         <code>GET /api/reputation/spec</code> returns the versioned formula: prior strength

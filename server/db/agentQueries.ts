@@ -51,7 +51,7 @@ export function listFilters(query: AgentsQuery): Where {
     params.push(query.q, query.q, `${escapeLike(query.q)}%`);
   }
 
-  if (query.ratedOnly) clauses.push('COALESCE(s.feedback_count, a.raw_feedback_count, 0) > 0');
+  if (query.ratedOnly) clauses.push('s.score IS NOT NULL');
 
   const ids = parseIds(query.ids);
 
@@ -74,8 +74,9 @@ const ORDER_COLUMNS: Record<NonNullable<AgentsQuery['sort']>, string> = {
   tokenId: 'a.token_id',
 };
 
+/** Without a column the roster ranks by score; unrated agents sort last. */
 export function orderBy(query: AgentsQuery): string {
-  const column = ORDER_COLUMNS[query.sort ?? 'registered'];
+  const column = ORDER_COLUMNS[query.sort ?? 'score'];
   const direction = query.order === 'asc' ? 'ASC' : 'DESC';
 
   return `${column} ${direction} NULLS LAST, a.chain_id DESC, a.token_id DESC`;

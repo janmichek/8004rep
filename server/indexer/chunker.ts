@@ -73,6 +73,7 @@ export type RpcFailure = {
 
 const RANGE_PATTERNS = [
   /range too large/i,
+  /ranges? over \d+ blocks/i,
   /query returned more than/i,
   /block range/i,
   /response body exceeded/i,

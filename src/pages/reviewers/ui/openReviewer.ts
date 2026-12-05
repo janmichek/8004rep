@@ -1,10 +1,10 @@
 import type { NavigateFn } from '@tanstack/react-router';
-import { chainById, isNestedControl, type ReviewerProfile } from '../../../shared/lib/explorer';
+import { chainById, isNestedControl, type ReviewerSummary } from '../../../shared/lib/explorer';
 
 export function openReviewer(
   navigate: NavigateFn,
   slug: string,
-  reviewer: ReviewerProfile,
+  reviewer: ReviewerSummary,
   event?: { target: EventTarget | null }
 ): void {
   if (event && isNestedControl(event.target)) return;

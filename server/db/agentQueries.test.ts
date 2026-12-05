@@ -27,6 +27,7 @@ describe('listFilters', () => {
     });
 
     expect(where.clauses).toHaveLength(5);
+    expect(where.clauses[3]).toBe('s.score IS NOT NULL');
     expect(where.params).toEqual([8453, 'atlas', 'atlas', 'atlas%', 8453, '1', 8453, '2']);
     expect(whereClause(where)).toContain('WHERE');
   });
@@ -48,6 +49,6 @@ describe('orderBy', () => {
       'COALESCE(s.feedback_count, a.raw_feedback_count, 0)'
     );
     expect(orderBy({ sort: 'tokenId' })).toContain('a.token_id');
-    expect(orderBy({})).toContain('a.registered_at');
+    expect(orderBy({})).toContain('s.score DESC');
   });
 });

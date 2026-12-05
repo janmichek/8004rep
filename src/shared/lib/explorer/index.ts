@@ -49,7 +49,12 @@ export { GLOSSARY_GROUPS } from './data/glossary';
 
 export { METRIC_GROUPS } from './data/metricsGuide';
 
-export { LABEL_INFO, type ReviewerLabel, type ReviewerProfile } from './data/reviewerProfile';
+export {
+  LABEL_INFO,
+  type ReviewerLabel,
+  type ReviewerProfile,
+  type ReviewerSummary,
+} from './data/reviewerProfile';
 
 export { MIN_NONCE } from './data/txChecks';
 
@@ -57,12 +62,7 @@ export { dailyColumns, valueHistogram } from './data/chartData';
 
 export { loadFeedWindow, type FeedWindow } from './data/feed';
 
-export {
-  loadAgentWindow,
-  ownerDirectory,
-  reviewerDirectory,
-  type OwnerEntry,
-} from './data/directory';
+export { loadAgentWindow, ownerDirectory, type OwnerEntry } from './data/directory';
 
 export { identityAbi } from './abi';
 
@@ -102,6 +102,8 @@ export { useAsync } from './hooks/useAsync';
 export { useChainLoad, type ChainFailure } from './hooks/useChainLoad';
 
 export { useFeedRows } from './hooks/useFeedRows';
+
+export { useReviewers } from './hooks/useReviewers';
 
 export { useNetworksStatus } from './hooks/useNetworksStatus';
 

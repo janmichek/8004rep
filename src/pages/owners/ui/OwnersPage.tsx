@@ -35,6 +35,11 @@ export function OwnersPage() {
         headers={window.headers}
         slug={slug}
         showNetworks={window.scope.all}
+        indexed={window.indexed}
+        page={window.page}
+        pageSize={window.pageSize}
+        total={window.total}
+        hasMore={window.hasMore}
         onRetry={() => {
           void window.load();
         }}

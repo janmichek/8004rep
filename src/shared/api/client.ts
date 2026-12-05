@@ -36,12 +36,18 @@ const client = createClient<paths>({
   fetch: (input: Request) => globalThis.fetch(input),
 });
 
+export { client };
+
 /** The generated query type; it omits the `| undefined` that Zod's inference adds. */
 export type AgentListQuery = NonNullable<operations['listAgents']['parameters']['query']>;
 
 export type FeedbackListQuery = NonNullable<operations['listFeedbacks']['parameters']['query']>;
 
 export type OwnerListQuery = NonNullable<operations['listOwners']['parameters']['query']>;
+
+export type OwnerDirectoryListQuery = NonNullable<
+  operations['listOwnerDirectory']['parameters']['query']
+>;
 
 export type FeedbackFeedPage = { items: FeedbackEvent[]; hasMore: boolean };
 
@@ -55,6 +61,8 @@ export type OwnerDirectoryPage = {
 function requestFailed(response: Response): Error {
   return new Error(`Request failed: ${response.status}`);
 }
+
+export { requestFailed };
 
 /** The wire keeps `tokenId` a string; rows in the explorer compare it as a bigint. */
 function toIndexedAgent(agent: Agent): IndexedAgent {
@@ -151,19 +159,31 @@ export async function fetchFeedbacks(query: FeedbackListQuery = {}): Promise<Fee
   return { items: page.items.map(toFeedbackEvent), hasMore: page.hasMore };
 }
 
-export async function fetchOwners(query: OwnerListQuery = {}): Promise<OwnerDirectoryPage> {
-  const { data, response } = await client.GET('/api/owners', { params: { query } });
-
-  if (!response.ok) throw requestFailed(response);
-
-  const directory: OwnerDirectoryPayload = ownerDirectorySchema.parse(data);
-
+function toOwnerDirectoryPage(directory: OwnerDirectoryPayload): OwnerDirectoryPage {
   return {
     items: directory.items.map(toOwnerEntry),
     total: directory.total,
     scanned: directory.scanned,
     hasMore: directory.hasMore,
   };
+}
+
+export async function fetchOwners(query: OwnerListQuery = {}): Promise<OwnerDirectoryPage> {
+  const { data, response } = await client.GET('/api/owners', { params: { query } });
+
+  if (!response.ok) throw requestFailed(response);
+
+  return toOwnerDirectoryPage(ownerDirectorySchema.parse(data));
+}
+
+export async function fetchOwnerDirectory(
+  query: OwnerDirectoryListQuery = {}
+): Promise<OwnerDirectoryPage> {
+  const { data, response } = await client.GET('/api/owners/directory', { params: { query } });
+
+  if (!response.ok) throw requestFailed(response);
+
+  return toOwnerDirectoryPage(ownerDirectorySchema.parse(data));
 }
 
 export async function fetchNetworks(): Promise<Network[]> {
