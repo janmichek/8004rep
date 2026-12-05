@@ -3,7 +3,8 @@ import { z } from 'zod';
 const OWNERS_PAGE_SIZE = 25;
 
 export const ownersSearchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
+  /** One-based URL page; maps to the API's zero-based page ≤ 10_000. */
+  page: z.coerce.number().int().min(1).max(10_001).optional(),
   pageSize: z.coerce.number().int().min(10).max(100).optional(),
 });
 
@@ -11,7 +12,7 @@ export type OwnersSearch = z.infer<typeof ownersSearchSchema>;
 
 /** URL pages are one-based; React Query and the API page from zero. */
 export function ownersPage(value: number | undefined): number {
-  return Math.max(0, Math.trunc(Number(value) || 1) - 1);
+  return Math.min(10_000, Math.max(0, Math.trunc(Number(value) || 1) - 1));
 }
 
 export function ownersPageSize(value: number | undefined): number {

@@ -39,7 +39,7 @@ const agentsSearchSchema = z.object({
 });
 
 const pageSearchSchema = z.object({
-  page: z.coerce.number().optional(),
+  page: z.coerce.number().int().min(0).max(10_000).optional(),
   sort: z.string().optional(),
   order: z.enum(['asc', 'desc']).optional(),
   tab: z.string().optional(),

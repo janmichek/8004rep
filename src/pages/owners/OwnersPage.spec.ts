@@ -56,6 +56,7 @@ test('pages the full owner directory through the URL', async ({ page }) => {
 
   await expect(page).toHaveURL(/page=2/);
   await expect(page.getByText('26–50 of 60')).toBeVisible();
+  await expect(page.getByText('0x2222222222222222222222222222222222222222')).toBeVisible();
   await expect.poll(() => requested.some((url) => url.searchParams.get('page') === '1')).toBe(true);
 });
 

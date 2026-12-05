@@ -11,8 +11,8 @@ import {
   fetchOwnerDirectory,
   fetchOwners,
   fetchReputationSpec,
+  fetchReviewers,
 } from './client';
-import { fetchReviewers } from './reviewers';
 
 afterEach(() => {
   vi.unstubAllGlobals();

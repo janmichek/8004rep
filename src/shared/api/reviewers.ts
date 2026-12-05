@@ -1,7 +1,7 @@
 import { getAddress } from 'viem';
 import type { ReviewerSummary } from '@shared/reviewers';
 import { reviewerPageSchema } from '@shared/schemas';
-import { client, requestFailed } from './client';
+import { client, requestFailed } from './http';
 import type { operations } from './schema';
 
 export type ReviewerListQuery = NonNullable<operations['listReviewers']['parameters']['query']>;

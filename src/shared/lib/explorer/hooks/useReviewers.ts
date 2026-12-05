@@ -8,8 +8,14 @@ import { scopeIsFresh, useFeedRows } from './useFeedRows';
 import { useNetworksStatus } from './useNetworksStatus';
 import type { Scope } from './useScope';
 
+function clampedPage(page: number): number {
+  if (!Number.isFinite(page)) return 0;
+
+  return Math.min(10_000, Math.max(0, Math.trunc(page)));
+}
+
 function reviewerQuery(scope: Scope, page: number, pageSize: number): ReviewerListQuery {
-  const params: ReviewerListQuery = { page, pageSize };
+  const params: ReviewerListQuery = { page: clampedPage(page), pageSize };
   const first = scope.chains[0];
 
   if (first) params.env = first.testnet ? 'testnet' : 'mainnet';

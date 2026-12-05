@@ -130,6 +130,7 @@ describe('listOwnerDirectory', () => {
       scanned: 3,
       hasMore: false,
     });
+    expect(calls[0]?.query).toContain('ORDER BY agents DESC, owner ASC');
     expect(calls[0]?.query).toContain('LIMIT $2 OFFSET $3');
     expect(calls[0]?.params).toEqual([[8453], 25, 25]);
   });

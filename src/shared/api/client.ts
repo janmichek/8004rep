@@ -1,4 +1,3 @@
-import createClient from 'openapi-fetch';
 import { getAddress } from 'viem';
 import { z } from 'zod';
 import {
@@ -26,17 +25,12 @@ import {
 import type { OwnerEntry } from '../lib/explorer/data/directory';
 import type { IndexedAgent, IndexedAgentPage } from '../lib/explorer/data/indexed';
 import type { FeedbackEvent } from '../lib/explorer/data/types';
-import type { operations, paths } from './schema';
+import { client, requestFailed } from './http';
+import type { operations } from './schema';
 
-// Paths come from the generated OpenAPI types. Response bodies are still parsed
-// with the shared Zod schemas, so a payload that doesn't match the contract throws.
-// fetch is read at call time so Vitest's stubGlobal replaces it after import.
-const client = createClient<paths>({
-  baseUrl: '',
-  fetch: (input: Request) => globalThis.fetch(input),
-});
+export type { ReviewerDirectoryPage, ReviewerListQuery } from './reviewers';
 
-export { client };
+export { fetchReviewers } from './reviewers';
 
 /** The generated query type; it omits the `| undefined` that Zod's inference adds. */
 export type AgentListQuery = NonNullable<operations['listAgents']['parameters']['query']>;
@@ -57,12 +51,6 @@ export type OwnerDirectoryPage = {
   scanned: number;
   hasMore: boolean;
 };
-
-function requestFailed(response: Response): Error {
-  return new Error(`Request failed: ${response.status}`);
-}
-
-export { requestFailed };
 
 /** The wire keeps `tokenId` a string; rows in the explorer compare it as a bigint. */
 function toIndexedAgent(agent: Agent): IndexedAgent {

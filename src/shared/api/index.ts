@@ -8,6 +8,7 @@ export {
   fetchOwnerDirectory,
   fetchOwners,
   fetchReputationSpec,
+  fetchReviewers,
   type AgentListQuery,
   type AgentsQuery,
   type FeedbackFeedPage,
@@ -15,6 +16,6 @@ export {
   type OwnerDirectoryListQuery,
   type OwnerDirectoryPage,
   type OwnerListQuery,
+  type ReviewerDirectoryPage,
+  type ReviewerListQuery,
 } from './client';
-
-export { fetchReviewers, type ReviewerDirectoryPage, type ReviewerListQuery } from './reviewers';
